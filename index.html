@@ -328,45 +328,39 @@
       margin: 0 auto;
     }
 
-    .livemap-wrap {
-      position: relative;
+    /* The tracker replay: a copy of a node's Tracker page playing a recording
+       (tracker-replay/). Full width, because the page wants about 900px before
+       its track rail sits beside the plot. Below that the page stacks the rail
+       under the plot, so the frame grows to hold both. */
+    .replay-wrap {
+      margin-top: 3rem;
+    }
+
+    .replay-frame {
       border-radius: 6px;
       overflow: hidden;
       border: 1px solid var(--rule);
-      background: #0a0a0a;
-      aspect-ratio: 4 / 3;
+      background: #f6f5f1;
+      height: 700px;
     }
 
-    .livemap-wrap iframe {
+    .replay-frame iframe {
       width: 100%;
       height: 100%;
       border: none;
       display: block;
     }
 
-    .livemap-label {
-      position: absolute;
-      top: 0.5rem;
-      left: 0.6rem;
+    .replay-caption {
+      margin-top: 0.75rem;
       font-family: var(--ff-mono);
-      font-size: 0.58rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.5);
-      background: rgba(0,0,0,0.5);
-      padding: 0.2rem 0.45rem;
-      border-radius: 3px;
-      z-index: 1;
+      font-size: 0.72rem;
+      line-height: 1.6;
+      color: var(--ink-3);
     }
 
-    .livemap-dot {
-      display: inline-block;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #16a34a;
-      margin-right: 0.3rem;
-      animation: pulse-node 2s ease-in-out infinite;
+    @media (max-width: 1000px) {
+      .replay-frame { height: 1180px; }
     }
 
     /* ── Use cases ── */
@@ -855,7 +849,10 @@
       <div class="retina-layout reveal">
         <div>
           <p class="prose">Nodes cross-correlate detections across geography to passively geolocate objects. Planes with ADS-B transponder data act as continual calibration targets and validate radar tracks. Data is logged with cryptographically signed chain-of-custody records for scientific review.</p>
-          <div class="retina-facts" style="margin-top:1.5rem;">
+          <a href="https://retina.fm" class="retina-link">retina.fm →</a>
+        </div>
+        <div>
+          <div class="retina-facts">
             <div class="fact-row">
               <span class="fact-label">Range</span>
               <span class="fact-value">35+ mi</span>
@@ -866,19 +863,20 @@
             </div>
             <div class="fact-row">
               <span class="fact-label">Nodes</span>
-              <span class="fact-value">6 active</span>
+              <span class="fact-value">29 active</span>
             </div>
             <div class="fact-row">
               <span class="fact-label">License</span>
               <span class="fact-value">Open source</span>
             </div>
           </div>
-          <a href="https://retina.fm" class="retina-link">retina.fm →</a>
         </div>
-        <div class="livemap-wrap">
-          <span class="livemap-label"><span class="livemap-dot"></span>Live — Atlanta GA</span>
-          <iframe src="https://radar3.retnode.com/display/detection/delay-doppler/" loading="lazy" title="RETINA live radar display"></iframe>
+      </div>
+      <div class="replay-wrap reveal">
+        <div class="replay-frame">
+          <iframe src="tracker-replay/?speed=2" loading="lazy" title="RETINA tracker replay: an hour recorded by one node"></iframe>
         </div>
+        <p class="replay-caption">An hour recorded by one RETINA node on the VHF band, replayed at 2&times; in a copy of the node's own Tracker page. Dots are detections, darker for a stronger return. Lines are tracks the node built from them; ADS-B marks the ones matched to an aircraft's transponder.</p>
       </div>
     </div>
   </section>

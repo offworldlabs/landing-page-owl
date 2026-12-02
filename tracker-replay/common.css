@@ -1,0 +1,1482 @@
+/* ── Design tokens ─────────────────────────────── */
+/* Retina-GUI / OWL-OS reskin — Inter + JetBrains Mono, warm paper */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    /* ── Fonts ────────────────────── */
+    --font-body:  'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-mono:  'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+    /* ── Surfaces & ink ──────────── */
+    --bg:          oklch(0.995 0.003 75);
+    --surface:     #ffffff;
+    --surface-2:   oklch(0.985 0.003 75);
+    --line:        oklch(0.93 0.005 75);
+    --line-2:      oklch(0.96 0.004 75);
+    --line-strong: oklch(0.86 0.006 75);
+
+    --ink:         oklch(0.20 0.012 260);
+    --ink-2:       oklch(0.42 0.012 260);
+    --ink-3:       oklch(0.62 0.010 260);
+
+    /* ── Accent ──────────────────── */
+    --accent:      oklch(0.62 0.15 250);
+    --accent-soft: oklch(0.96 0.03 250);
+    --accent-edge: oklch(0.88 0.04 250);
+
+    /* ── Status ──────────────────── */
+    --ok:          oklch(0.65 0.14 155);
+    --ok-soft:     oklch(0.985 0.012 155);
+    --ok-edge:     oklch(0.88 0.05 155);
+    --warn:        oklch(0.75 0.14 75);
+    --warn-soft:   oklch(0.97 0.04 75);
+    --warn-ink:    oklch(0.50 0.11 75);   /* warn as text: --warn is a fill, too light to read */
+    --danger:      oklch(0.62 0.20 25);
+
+    /* ── Domain: tower bands ─────── */
+    --band-fm:     #3B82F6;   --band-fm-bg:   rgba(59,130,246,0.08);
+    --band-vhf:    #8B5CF6;   --band-vhf-bg:  rgba(139,92,246,0.08);
+    --band-uhf:    #EC4899;   --band-uhf-bg:  rgba(236,72,153,0.08);
+
+    /* ── Domain: tower suitability ─ */
+    /* Rank tier ramp. Replaces the old --suit-* set, which coloured a
+       `distance_class` the tower finder no longer sends. Values are
+       tower-finder's own light ramp, so a tower reads the same colour on both
+       surfaces; the tier itself is a quintile of rank, derived client-side. */
+    --rank-1:      #10b981;  --rank-1-bg:  rgba(16, 185, 129, 0.12);
+    --rank-2:      #84cc16;  --rank-2-bg:  rgba(132, 204, 22, 0.12);
+    --rank-3:      #f59e0b;  --rank-3-bg:  rgba(245, 158, 11, 0.12);
+    --rank-4:      #f97316;  --rank-4-bg:  rgba(249, 115, 22, 0.12);
+    --rank-5:      #94a3b8;  --rank-5-bg:  rgba(148, 163, 184, 0.16);
+
+    /* The chosen row, which is about selection rather than suitability. */
+    --row-pick:    oklch(0.65 0.14 155); --row-pick-bg: oklch(0.97 0.04 155);
+
+    /* ── Radii ───────────────────── */
+    --r-sm:    6px;
+    --r-md:    10px;
+    --r-lg:    14px;
+    --r-pill:  999px;
+
+    /* ── Shadows ─────────────────── */
+    --shadow-sm:  0 1px 0 oklch(0.20 0.012 260 / 0.04), 0 1px 2px oklch(0.20 0.012 260 / 0.04);
+    --shadow-md:  0 1px 0 oklch(0.20 0.012 260 / 0.04), 0 6px 24px oklch(0.20 0.012 260 / 0.06);
+    --shadow-pop: 0 4px 16px oklch(0.20 0.012 260 / 0.10);
+
+    /* ── Bootstrap compat aliases ── */
+    --color-text:           var(--ink);
+    --color-muted:          var(--ink-3);
+    --color-light:          var(--ink-3);
+    --color-border:         var(--line);
+    --color-border-light:   var(--line-2);
+    --color-bg:             var(--bg);
+    --color-bg-warm:        var(--surface-2);
+    --color-card:           var(--surface);
+    --color-primary:        var(--accent);
+    --color-primary-light:  var(--accent);
+    --color-primary-wash:   var(--accent-soft);
+    --color-primary-border: var(--accent-edge);
+    --color-success:        var(--ok);
+    --color-success-bg:     var(--ok-soft);
+    --color-success-border: var(--ok-edge);
+    --color-success-dark:   var(--ok);
+    --color-success-mid:    var(--ok);
+    --color-danger:         var(--danger);
+    --color-warning:        var(--warn);
+    --color-info-bg:        var(--accent-soft);
+    --radius:      var(--r-md);
+    --radius-lg:   var(--r-lg);
+    --radius-sm:   var(--r-sm);
+}
+
+/* ── Base ──────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-feature-settings: 'ss01', 'cv11';
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    margin: 0;
+    padding: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-body);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+}
+
+/* ── Page shell: footer always at bottom ─────── */
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+.page > .nav { flex-shrink: 0; }
+.page > .foot { flex-shrink: 0; margin-top: auto; }
+
+/* ── Monospace ─────────────────────────────────── */
+.mono, .font-mono, .ds-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+/* ══════════════════════════════════════════════
+   NAV  (matches Home.html / Config.html exactly)
+   ══════════════════════════════════════════════ */
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 10px 28px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    /* Bootstrap also defines .nav, and sets flex-wrap:wrap on it. Left to that,
+       the banner folds onto a second row once the tab strip grows: at six nodes
+       on a 1400px screen the last outbound button dropped to its own line.
+       The tab strip scrolls instead (see .nav-tabs). */
+    flex-wrap: nowrap;
+}
+/* The brand and the outbound button keep their size; the tab strip is the
+   only part that gives, so a long fleet never squashes the furniture around it. */
+.nav > a { flex-shrink: 0; }
+.nav-tabs {
+    display: flex;
+    gap: 2px;
+    align-self: stretch;
+    align-items: center;
+    border-bottom: none;
+    /* Scroll rather than clip once there are more nodes than fit. min-width:0
+       is what lets a flex item shrink below its content width at all; without
+       it overflow-x never engages and the tabs just push the row wider.
+       Deliberately `auto`, not a hidden-scrollbar trick: with a normal fleet
+       there is no overflow and so no scrollbar, and when there is one it is
+       the only affordance saying more nodes are off to the right. */
+    overflow-x: auto;
+    min-width: 0;
+}
+/* Individual tabs never compress; the strip scrolls past them instead. */
+.nav-tabs > .nav-tab { flex-shrink: 0; }
+
+/* Below the app's narrow breakpoint there is not room for the brand, the tab
+   strip and the outbound button on one line, and holding nowrap there
+   squeezes the tab strip to nothing: every node tab disappears rather than
+   scrolling. Wrapping is the right answer at this width (the footer already
+   wraps), so the strip gets its own row and still scrolls within it. */
+@media (max-width: 600px) {
+    .nav { flex-wrap: wrap; }
+}
+.nav-tab {
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: background .12s, color .12s;
+    /* inline-flex so a tab can carry an icon beside its label. Harmless for
+       the text-only tabs: with one child there is nothing for gap to act on. */
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+/* Held a step back from the label so the mark reads as a bullet rather than
+   as part of the name, and does not compete with it on the active tab. */
+.nav-tab-icon { color: var(--ink-3); flex-shrink: 0; }
+.nav-tab.active .nav-tab-icon,
+.nav-tab:hover .nav-tab-icon { color: var(--ink-2); }
+.nav-tab:hover  { color: var(--ink); background: var(--surface-2); }
+.nav-tab.active { color: var(--ink); background: var(--surface-2); }
+.nav-spacer { flex: 1; }
+
+/* Child row of the banner: which page of the node named in the row above.
+   Set apart from .nav by a lighter ground and no border of its own, so the two
+   rows read as one banner with a hierarchy rather than as two navbars. */
+.subnav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 28px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+}
+/* ── Spectrum mode overrides ──────────────────── */
+.main.spectrum-mode { max-width: 1200px; }
+.spectrum-section { display: flex; flex-direction: column; flex: 1; }
+.spectrum-frame-wrap {
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    height: calc(100vh - 160px);
+    min-height: 400px;
+}
+.spectrum-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: var(--surface-2);
+}
+/* Nav meta (Config page right side) */
+.nav-meta {
+    display: flex; align-items: center; gap: 18px;
+    font-size: 12px; color: var(--ink-3);
+}
+.nav-meta .mono { color: var(--ink-2); }
+
+/* ══════════════════════════════════════════════
+   BRAND MARK
+   ══════════════════════════════════════════════ */
+.ds-brand { display: inline-flex; align-items: center; gap: 12px; }
+.ds-brand-logo {
+    width: 32px; height: 32px;
+    border-radius: var(--r-sm);
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.ds-brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.ds-brand-name { font-weight: 600; font-size: 13.5px; letter-spacing: -0.01em; white-space: nowrap; }
+.ds-brand-node { color: var(--ink-3); font-size: 12px; margin-top: 2px; white-space: nowrap; }
+.ds-brand-node .mono { color: var(--ink-2); }
+.ds-brand-text-mobile { display: none; }
+
+/* ══════════════════════════════════════════════
+   FOOTER
+   ══════════════════════════════════════════════ */
+.foot {
+    border-top: 1px solid var(--line);
+    padding: 10px 28px;
+    color: var(--ink-3);
+    font-size: 12px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.foot .mono { color: var(--ink-2); }
+.foot-spacer { flex: 1; }
+
+/* ══════════════════════════════════════════════
+   HOME PAGE  (matches Home.html exactly)
+   ══════════════════════════════════════════════ */
+.main {
+    padding: 36px 28px 48px;
+    max-width: 720px;
+    margin: 0 auto;
+    width: 100%;
+    flex: 1;
+}
+
+.page-head {
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.page-head h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin: 0;
+}
+.page-head .sub  { color: var(--ink-3); font-size: 13.5px; margin-top: 4px; }
+.page-head .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* Tower row */
+.tower-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    margin-bottom: 20px;
+}
+.tower-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.tower-info { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.tower-info .label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    font-weight: 500;
+}
+.tower-info .name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.tower-info .freq { font-family: var(--font-mono); color: var(--ink-3); font-size: 12.5px; margin-top: 1px; }
+
+/* Telemetry sits between the tower row and the service grid, so it carries the
+   same 20px gap those two use to separate themselves from what follows. */
+.telemetry-section { margin-bottom: 20px; }
+
+/* Section head */
+.section-head h2 {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+/* Service grid & cards */
+.svc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .svc-grid { grid-template-columns: 1fr; } }
+
+.svc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .12s, box-shadow .12s;
+}
+.svc-card:hover { border-color: var(--accent-edge); box-shadow: var(--shadow-md); }
+.svc-card.disabled { opacity: 0.45; pointer-events: none; }
+
+.svc-head { display: flex; align-items: center; gap: 12px; }
+.svc-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+}
+.svc-name { font-weight: 600; font-size: 14.5px; letter-spacing: -0.005em; }
+/* Why a card is greyed out over the support tunnel: the service is on a port
+   the tunnel does not route, so it is reachable from the node's own network
+   only. Said on the card rather than left to be discovered by clicking. */
+.svc-remote-note { font-size: 12px; color: var(--ink-3, #888); margin-top: 2px; }
+.svc-arrow { margin-left: auto; color: var(--ink-3); transition: transform .12s, color .12s; }
+.svc-card:hover .svc-arrow { color: var(--ink); transform: translateX(2px); }
+.svc-desc { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+
+/* Setup banner */
+.setup-banner {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-edge);
+    border-radius: var(--r-md);
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 28px;
+}
+.setup-banner h5 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+.setup-banner p  { color: var(--ink-2); font-size: 13.5px; margin: 0 0 16px; }
+
+/* ══════════════════════════════════════════════
+   BUTTONS  (new design system)
+   ══════════════════════════════════════════════ */
+.ic { width: 1em; height: 1em; vertical-align: -0.15em; }
+
+.ds-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .12s, border-color .12s, color .12s, transform .05s;
+    text-decoration: none;
+}
+.ds-btn:active { transform: translateY(0.5px); }
+.ds-btn[disabled], .ds-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.ds-btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ds-btn.primary:hover:not([disabled]) { background: oklch(0.28 0.012 260); }
+.ds-btn.ghost   { background: var(--surface); color: var(--ink-2); border-color: var(--line); }
+.ds-btn.ghost:hover:not([disabled])  { background: var(--surface-2); color: var(--ink); }
+.ds-btn.accent  { background: var(--accent); color: #fff; border-color: var(--accent); }
+.ds-btn.accent:hover:not([disabled]) { filter: brightness(0.95); }
+.ds-btn.danger-ghost { background: var(--surface); color: var(--danger); border-color: var(--line); }
+.ds-btn.danger-ghost:hover:not([disabled]) { background: oklch(0.96 0.04 25); }
+.ds-btn.sm { padding: 5px 10px; font-size: 12.5px; }
+
+/* ══════════════════════════════════════════════
+   FORM CONTROLS
+   ══════════════════════════════════════════════ */
+.ds-input, .ds-select, .ds-textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+    transition: border-color .12s, box-shadow .12s;
+}
+.ds-input:focus, .ds-select:focus, .ds-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px oklch(0.62 0.15 250 / 0.12);
+}
+.ds-input.mono { font-family: var(--font-mono); }
+
+/* Invalid state. Bootstrap's own .is-invalid rules are all scoped to
+   .form-control / .form-select / .form-check-input, so the class the config
+   page sets on its .ds-input boxes drew nothing at all and "Please fix the
+   highlighted fields below" pointed at an unmarked form. */
+.ds-input.is-invalid, .ds-select.is-invalid, .ds-textarea.is-invalid {
+    border-color: var(--danger);
+}
+.ds-input.is-invalid:focus, .ds-select.is-invalid:focus, .ds-textarea.is-invalid:focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px oklch(0.62 0.20 25 / 0.14);
+}
+
+/* ══════════════════════════════════════════════
+   SWITCH
+   ══════════════════════════════════════════════ */
+.ds-switch { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; }
+.ds-switch input { opacity: 0; width: 0; height: 0; }
+.ds-switch-track {
+    position: absolute; inset: 0;
+    background: var(--line);
+    border-radius: 999px;
+    transition: background .15s;
+    cursor: pointer;
+}
+.ds-switch-track::after {
+    content: ''; position: absolute; left: 2px; top: 2px;
+    width: 16px; height: 16px; border-radius: 999px;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: transform .15s;
+}
+.ds-switch input:checked + .ds-switch-track { background: var(--ink); }
+.ds-switch input:checked + .ds-switch-track::after { transform: translateX(16px); }
+.ds-switch input:disabled + .ds-switch-track { opacity: 0.5; cursor: not-allowed; }
+
+/* ══════════════════════════════════════════════
+   SEGMENTED CONTROL
+   ══════════════════════════════════════════════ */
+.ds-segmented {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    padding: 2px;
+    gap: 2px;
+}
+.ds-segmented-btn {
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .12s, color .12s;
+}
+.ds-segmented-btn:hover:not([disabled]):not(.active) { color: var(--ink); }
+.ds-segmented-btn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-md); }
+.ds-segmented-btn[disabled] { cursor: not-allowed; opacity: 0.5; }
+
+/* ══════════════════════════════════════════════
+   PILLS / STATUS
+   ══════════════════════════════════════════════ */
+.ds-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 11px 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 12.5px;
+    color: var(--ink-2);
+    font-weight: 500;
+}
+.ds-pill-dot { width: 8px; height: 8px; border-radius: 999px; }
+
+/* ══════════════════════════════════════════════
+   BETA MARKERS
+   ══════════════════════════════════════════════
+   The tracker ships before it is finished. A scope full of coloured tracks
+   reads as a finished instrument unless something says otherwise, so the
+   chip rides both the page heading and the link that leads there. Amber,
+   not red: unfinished is not broken. */
+.beta-chip {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: 9.5px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--warn-soft);
+    color: oklch(0.50 0.11 75);
+    border: 1px solid oklch(0.87 0.06 75);
+}
+
+/* ══════════════════════════════════════════════
+   STEP INDICATOR (wizard)
+   ══════════════════════════════════════════════ */
+.ds-steps { display: inline-flex; align-items: center; gap: 6px; }
+.ds-step  { width: 24px; height: 4px; border-radius: 4px; background: var(--line); transition: background .2s; }
+.ds-step.done   { background: var(--ink); }
+.ds-step.active { background: var(--accent); }
+.ds-step.future { background: var(--line); }
+.ds-step-label  { font-size: 12px; color: var(--ink-3); margin-left: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ══════════════════════════════════════════════
+   WIZARD SHELL  (matches Retina-GUI Reskin.html)
+   ══════════════════════════════════════════════ */
+.wiz {
+    --wiz-pad: 36px;
+    --wiz-col: 560px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.wiz-head {
+    display: flex;
+    align-items: center;
+    padding: 16px var(--wiz-pad);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    overflow: hidden;
+}
+.wiz-head-inner {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+}
+.wiz-body {
+    flex: 1;
+    min-height: 0;
+    padding: 48px var(--wiz-pad) 32px;
+    overflow: auto;
+}
+.wiz-body-inner {
+    width: 100%;
+    max-width: var(--wiz-col);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.wiz-foot {
+    padding: 14px var(--wiz-pad);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    flex-shrink: 0;
+}
+.wiz-foot-inner {
+    width: 100%;
+    max-width: var(--wiz-col);
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.wiz-title-row { margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--line-2); }
+.wiz-title-row h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; margin: 0; }
+.wiz-title-row p  { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.5; }
+
+/* Footer button groups */
+.step-foot-btns { display: flex; align-items: center; gap: 8px; }
+
+/* The complete step's invitation to the guided tutorial.
+   See docs/features/tutorial.md#starting-a-run */
+.wiz-tutorial {
+    margin-top: 14px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border: 1px solid var(--accent-edge);
+    background: var(--accent-soft);
+    border-radius: var(--r-md);
+}
+.wiz-tutorial-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.wiz-tutorial-title { font-weight: 600; font-size: 14px; color: var(--ink); }
+.wiz-tutorial-text  { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+
+@media (max-width: 600px) {
+    .wiz { --wiz-pad: 16px; }
+    .wiz-body { padding-top: 24px; }
+    .wiz-head { padding-top: 10px; padding-bottom: 10px; }
+    .wiz-foot { padding-top: 10px; padding-bottom: 10px; }
+
+    /* Header: hide full brand text, show short "Setup" label instead */
+    .wiz-head .ds-brand-text { display: none; }
+    .ds-brand-text-mobile { display: block; font-size: 14px; font-weight: 600; color: var(--ink-1); }
+    /* Shrink step-indicator dots so they don't overflow */
+    .progress-dot { width: 16px; height: 4px; }
+    /* Hide "Step X of Y" on mobile — too cluttered */
+    #progressLabel { display: none; }
+
+    /* Footer: the step's own buttons are the only content now that the wizard
+       is forward-only, so keep them right-aligned rather than space-between,
+       which with a single child would push them to the left edge. */
+    .wiz-foot-inner {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .wiz-foot-inner .foot-spacer { display: none; }
+    /* Slightly smaller buttons */
+    .wiz-foot-inner .ds-btn { padding: 8px 12px; font-size: 13px; }
+    /* Prevent iOS auto-zoom on input focus (triggers below 16px) */
+    .wiz input, .wiz select, .wiz textarea { font-size: 16px; }
+}
+
+/* Step content — initial hide is via inline style="display:none" on each panel;
+   do NOT set display:none here or setup.js clearing inline style won't show them */
+.step-stack { display: flex; flex-direction: column; gap: 16px; max-width: 520px; width: 100%; }
+
+.step-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    cursor: pointer;
+}
+.step-check input { margin-top: 2px; accent-color: var(--ink); }
+.step-check-text { font-size: 14px; }
+.step-check-help { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+.wiz-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-3);
+}
+
+/* Step card (packages etc.) */
+.step-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+}
+.step-card-body { flex: 1; }
+.step-card-title { font-weight: 600; font-size: 14px; }
+.step-card-sub   { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+/* Tower wizard styles */
+.scan-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px; }
+@media (max-width: 500px) { .scan-summary { grid-template-columns: 1fr 1fr; } }
+.scan-stat {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+}
+.scan-stat-num, .stat-value { font-size: 18px; font-weight: 600; line-height: 1; color: var(--ink); }
+.scan-stat-label, .stat-label { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; }
+.stat-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+
+.tower-map { height: 300px; width: 100%; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line); }
+@media (max-width: 576px) { .tower-map { height: 220px; } }
+
+.tower-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tower-table th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--ink-3); font-weight: 500;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    white-space: nowrap;
+}
+.tower-table td { padding: 9px 10px; border-bottom: 1px solid var(--line-2); color: var(--ink); white-space: nowrap; }
+.tower-table tbody tr { cursor: pointer; transition: background .12s; }
+.tower-table tbody tr:hover   { background: var(--surface-2); }
+.tower-table tbody tr.selected { background: var(--row-pick-bg); box-shadow: inset 3px 0 0 var(--row-pick); }
+@media (max-width: 800px) { .tower-table .hide-mobile { display: none; } }
+
+.selected-tower-card {
+    background: var(--ok-soft);
+    border: 1px solid var(--ok-edge);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin-top: 10px;
+}
+.selected-tower-card .tower-name   { font-weight: 600; color: var(--ok); font-size: 14px; }
+.selected-tower-card .tower-detail { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+
+/* ── Antenna aiming guide (wizard tower step) ─────────────
+   Shown once a tower is chosen. The two antennas do different jobs and point
+   in different directions: the reference one at the illuminator, the
+   surveillance one wherever the finder says the detectable area is largest.
+   That second azimuth is the finder's own answer and is NOT derivable from
+   the tower bearing (measured separations run from 58 to 180 degrees), so the
+   two are always shown together and always labelled.
+
+   No new hues: the page already carries a band palette and a rank ramp, so
+   the two antennas are told apart by label and by the compass arrows, which
+   borrow --accent and --ink. */
+.antenna-guide {
+    margin-top: 14px; padding: 14px 16px;
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface-2);
+}
+.antenna-guide-head { font-weight: 600; font-size: 14px; }
+.antenna-guide-sub  { font-size: 12.5px; color: var(--ink-3); margin: 2px 0 12px; }
+.antenna-guide-body { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.antenna-rose { flex-shrink: 0; }
+.antenna-dirs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    flex: 1; min-width: 240px;
+}
+.antenna-dir {
+    padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: var(--r-sm); background: var(--surface);
+}
+.antenna-dir-role {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; display: flex; align-items: center; gap: 6px;
+}
+.antenna-dir-role .swatch { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+.antenna-dir-value { font-size: 19px; font-weight: 600; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.antenna-dir-note  { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+.antenna-guide-foot { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 0; }
+@media (max-width: 560px) {
+    .antenna-dirs { grid-template-columns: 1fr; }
+    .antenna-guide-body { gap: 12px; }
+}
+
+/* Tower badges */
+.tower-badge {
+    display: inline-block; padding: 2px 8px;
+    border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+}
+.tower-badge.band-fm  { color: var(--band-fm);  background: var(--band-fm-bg);  }
+.tower-badge.band-vhf { color: var(--band-vhf); background: var(--band-vhf-bg); }
+.tower-badge.band-uhf { color: var(--band-uhf); background: var(--band-uhf-bg); }
+.tower-badge.rank-1 { color: var(--rank-1); background: var(--rank-1-bg); }
+.tower-badge.rank-2 { color: var(--rank-2); background: var(--rank-2-bg); }
+.tower-badge.rank-3 { color: var(--rank-3); background: var(--rank-3-bg); }
+.tower-badge.rank-4 { color: var(--rank-4); background: var(--rank-4-bg); }
+.tower-badge.rank-5 { color: var(--rank-5); background: var(--rank-5-bg); }
+
+/* The rank cell is a tier-coloured badge, so the number and the tier chip at
+   the far end of the row reinforce each other rather than being read apart. */
+.tower-table .rank-badge { min-width: 22px; padding: 2px 6px; text-align: center; font-weight: 700; }
+
+/* Past its own radio horizon. Muted rather than dropped: an owner who can see
+   why a transmitter they know is strong ranks low learns more than one who
+   cannot find it in the list at all. */
+.tower-table tbody tr.beyond-horizon td { opacity: 0.5; }
+
+/* Other stations licensed on the same transmitter (channel sharing). */
+.tower-table .shared-callsigns { color: var(--ink-3); font-weight: 400; font-size: 11px; margin-left: 4px; }
+
+/* This frequency matched the spectrum sweep run on the previous step. */
+.tower-table .freq-match { color: var(--ok); font-weight: 700; margin-left: 4px; }
+
+/* ── Wizard progress dots (setup.js compat) ─────── */
+/* setup.js appends .progress-dot elements into #progressTrack.
+   We restyle them to match the new ds-step bar design. */
+#progressTrack {
+    position: static;
+    height: auto;
+    background: none;
+    flex-wrap: nowrap;
+}
+.progress-dot {
+    width: 24px; height: 4px; border-radius: 4px;
+    background: var(--line);
+    border: none; box-shadow: none;
+    position: static;
+    cursor: default;
+    transition: background .2s;
+    z-index: auto;
+}
+.progress-dot.active   { background: var(--accent); }
+.progress-dot.complete { background: var(--ink); cursor: pointer; }
+.progress-dot.complete:hover { background: oklch(0.35 0.012 260); transform: none; }
+#progressLabel {
+    font-size: 12px; color: var(--ink-3);
+    margin-left: 10px; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* setup-card compat — .wide removes column max-width for towers step */
+.setup-card        { --wiz-col: 560px; }
+.setup-card.wide   { --wiz-col: 100%; }
+
+/* ── Session timed out (wizard) ─────────────────
+   Covers the wizard rather than sitting inside a step: once the session is
+   gone every control on the page is dead, so offering one that still works
+   is clearer than leaving live-looking buttons behind it. */
+.wiz-expired {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: oklch(0.20 0.012 260 / 0.45);
+}
+.wiz-expired-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-pop);
+    padding: 28px;
+    max-width: 420px;
+    text-align: center;
+}
+.wiz-expired-box h3 {
+    margin: 0 0 10px; font-size: 17px; font-weight: 600; color: var(--ink);
+}
+.wiz-expired-box p {
+    margin: 0 0 20px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2);
+}
+
+/* ── ds-field (location step) ──────────────────── */
+.ds-field { display: flex; flex-direction: column; gap: 6px; }
+.ds-field-label { font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.ds-field-help  { font-size: 12px; color: var(--ink-3); }
+
+/* Leaflet popup */
+.leaflet-popup-content-wrapper {
+    border-radius: 10px !important;
+    box-shadow: var(--shadow-md) !important;
+    padding: 0 !important;
+}
+.leaflet-popup-content { margin: 12px 14px !important; font-size: 13px !important; line-height: 1.5 !important; color: var(--ink) !important; }
+.tower-marker, .user-marker { background: none; border: none; }
+
+/* ══════════════════════════════════════════════
+   CONFIG PAGE  (matches Config.html exactly)
+   ══════════════════════════════════════════════ */
+.shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 36px;
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 28px 28px 48px;
+}
+/* Side nav */
+.side {
+    position: sticky;
+    top: 58px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+/* Group titles carry a rule, as they do in the page (.cfg-group), so they
+   read as dividers and not as one more link in the list. */
+.side h3 {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-3); font-weight: 600; margin: 18px 0 6px 10px;
+}
+.side h3::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
+.side h3:first-child { margin-top: 0; }
+.side a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px; border-radius: 8px;
+    font-size: 13px; color: var(--ink-2);
+    text-decoration: none;
+    transition: background .12s, color .12s;
+}
+.side a:hover { background: var(--surface-2); color: var(--ink); }
+.side a.active { background: var(--surface-2); color: var(--ink); font-weight: 500; box-shadow: inset 2px 0 0 var(--ink); }
+
+@media (max-width: 960px) {
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .side  { display: none; }
+}
+
+/* Config section cards */
+.cfg-section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    /* The banner is sticky, so a section scrolled to from the side nav would
+       otherwise stop with its heading underneath it. */
+    scroll-margin-top: 68px;
+}
+.cfg-section + .cfg-section { margin-top: 12px; }
+
+/* Group titles in the page: the side nav's headings again, each with a rule
+   running out to the right edge to mark where one group ends and the next
+   starts. See docs/features/config-editor.md#page-layout */
+.cfg-group {
+    display: flex; align-items: center; gap: 14px;
+    margin: 40px 0 14px;
+    font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-2);
+}
+.cfg-group::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
+main > .cfg-group:first-of-type { margin-top: 0; }
+/* A group's first section stops lower when scrolled to from the side nav, so
+   its group title stays in view above it. */
+.cfg-group + .cfg-section,
+.cfg-group + form > .cfg-section:first-of-type { scroll-margin-top: 112px; }
+
+.cfg-section-head {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+}
+.cfg-section-head h2 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.005em; }
+.cfg-section-head .desc { color: var(--ink-3); font-size: 12.5px; }
+.cfg-section-head .right { margin-left: auto; }
+
+.cfg-body { padding: 16px 18px; }
+
+/* Two-col field grid */
+.cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+@media (max-width: 720px) { .cfg-grid { grid-template-columns: 1fr; } }
+.cfg-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 880px) { .cfg-grid.three { grid-template-columns: 1fr 1fr; } }
+
+/* Row: label left, input right */
+.cfg-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-2);
+}
+.cfg-row:first-child { border-top: 0; padding-top: 0; }
+.cfg-row .label-col { display: flex; flex-direction: column; gap: 2px; }
+.cfg-row .label-col label { font-size: 13px; font-weight: 500; color: var(--ink); }
+.cfg-row .label-col .help { font-size: 12px; color: var(--ink-3); }
+/* The same help voice for notes that stand outside a label-col: under a toggle,
+   or under a block of fields. Without this they render as unstyled body text. */
+.cfg-body .help { font-size: 12px; color: var(--ink-3); }
+
+/* Input with unit suffix */
+.cfg-input-row { display: flex; align-items: center; gap: 10px; }
+.cfg-input-row .ds-input { flex: 1; }
+.cfg-input-row .unit { color: var(--ink-3); font-size: 12.5px; font-family: var(--font-mono); white-space: nowrap; }
+
+/* Per-tuner peak dBFS meter (rack-ladder style) */
+.peak-meter { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 14px; }
+.peak-meter .ladder-row { display: flex; align-items: center; gap: 14px; }
+.peak-meter .ladder-name { width: 92px; flex: none; font-size: 13px; font-weight: 500; color: var(--ink); }
+.peak-meter .ladder-name .sub { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); margin-top: 1px; }
+.peak-meter .ladder-track { display: flex; flex-direction: row; gap: 3px; flex: 1; height: 20px; }
+.peak-meter .seg {
+    flex: 1; border-radius: 2px; background: var(--line-2);
+    transition: background-color 120ms linear, opacity 120ms linear;
+}
+.peak-meter .ladder-value {
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 13.5px; font-weight: 500; color: var(--ink); width: 82px; text-align: right; flex: none;
+}
+.peak-meter .ladder-value .unit { color: var(--ink-3); font-size: 10.5px; font-weight: 400; margin-left: 2px; }
+.peak-meter .ladder-value.alarm { color: var(--danger); font-weight: 600; }
+.peak-meter .ladder-scale-row { display: flex; align-items: center; gap: 14px; }
+.peak-meter .ladder-name-spacer { width: 92px; flex: none; }
+.peak-meter .ladder-value-spacer { width: 82px; flex: none; }
+.peak-meter .ladder-ticks { display: flex; flex: 1; justify-content: space-between; }
+.peak-meter .ladder-ticks .t { font-family: var(--font-mono); font-size: 9px; color: var(--ink-3); }
+
+/* Readonly display */
+.cfg-readonly {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: var(--font-mono); font-size: 13.5px;
+    color: var(--ink-2);
+}
+.cfg-readonly .lock { color: var(--ink-3); }
+
+/* Toggle row */
+.toggle-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line-2);
+}
+.toggle-row:first-child { border-top: 0; padding-top: 0; }
+.toggle-row .body { flex: 1; }
+.toggle-row .name { font-size: 13.5px; font-weight: 500; }
+.toggle-row .desc { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+/* Divider */
+.divider { height: 1px; background: var(--line-2); margin: 18px 0; }
+
+/* Sub-section label */
+.ds-label-micro {
+    font-size: 11.5px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--ink-3);
+}
+
+/* SSH key list */
+.ssh-list { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.ssh-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 0;
+}
+.ssh-fp {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: var(--surface-2); color: var(--ink-2);
+    display: grid; place-items: center; flex-shrink: 0;
+}
+.ssh-meta { flex: 1; min-width: 0; }
+.ssh-name { font-size: 13px; font-weight: 500; }
+.ssh-key  { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Manage-list row matching the form's current transmitter (see Cached Towers section JS) */
+#towerManageList .ssh-item.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent-edge);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Sticky save bar */
+.savebar {
+    position: sticky; bottom: 0;
+    margin-top: 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 12px 18px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow-md);
+}
+.savebar .changes { color: var(--ink-2); font-size: 13px; flex-shrink: 0; }
+.savebar .changes b { color: var(--ink); }
+.savebar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 600px) { .savebar .savebar-label { display: none; } }
+
+/* Config page head */
+.config-page-head {
+    margin-bottom: 28px;
+    display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap;
+}
+.config-page-head h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+.config-page-head .sub { color: var(--ink-3); font-size: 13.5px; margin-top: 4px; }
+
+/* Row action */
+.row-action { display: flex; gap: 8px; align-items: center; }
+
+/* ══════════════════════════════════════════════
+   BOOTSTRAP OVERRIDES  (config + setup compat)
+   ══════════════════════════════════════════════ */
+.navbar {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--line);
+}
+.navbar .container { padding-left: 1.5rem; padding-right: 1.5rem; max-width: 100%; }
+
+.form-label { font-size: 0.85rem; font-weight: 500; color: var(--ink-2); }
+.form-control, .form-control-sm {
+    font-size: 13.5px;
+    border-color: var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--surface);
+}
+.form-control:focus, .form-control-sm:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px oklch(0.62 0.15 250 / 0.12);
+}
+
+.btn { font-size: 0.9rem; border-radius: var(--r-sm); }
+.btn-sm { font-size: 0.85rem; }
+.btn-primary { background: var(--accent); border-color: var(--accent); }
+.btn-primary:hover { background: oklch(0.57 0.15 250); border-color: oklch(0.57 0.15 250); }
+.btn-outline-secondary { color: var(--ink-2); border-color: var(--line); }
+.btn-outline-secondary:hover { color: var(--ink); border-color: var(--ink-3); background: var(--surface-2); }
+.btn-outline-primary { color: var(--accent); border-color: var(--accent); background: transparent; }
+.btn-outline-primary:hover { background: var(--accent); color: #fff; }
+.btn-outline-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn-outline-danger:hover { background: var(--danger); color: #fff; }
+
+.text-muted { color: var(--ink-3) !important; }
+.text-success { color: var(--ok) !important; }
+.text-danger  { color: var(--danger) !important; }
+
+/* Bootstrap modal styling with new tokens */
+.modal-content { border-radius: var(--r-lg); border: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+.modal-header  { border-bottom-color: var(--line); }
+.modal-footer  { border-top-color:    var(--line); }
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════ */
+@media (max-width: 576px) {
+    .main  { padding: 24px 16px 36px; }
+    .nav   { padding: 8px 16px; }
+    .foot  { padding: 8px 16px; gap: 8px; font-size: 11px; }
+    .shell { padding: 20px 16px 36px; }
+}
+
+/* ══════════════════════════════════════════════
+   Fleet summary: node cards
+   ══════════════════════════════════════════════ */
+
+.node-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+    gap: 14px;
+}
+
+.node-card {
+    display: block;
+    padding: 15px 16px 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .12s, box-shadow .12s;
+}
+.node-card:hover { border-color: var(--accent-edge); box-shadow: var(--shadow-md); }
+
+/* The node serving the page. A wash and a filled pill rather than an accent
+   rail: the rail is the first thing that stops reading as meaningful once
+   there are half a dozen cards. */
+.node-card.self { background: var(--accent-soft); border-color: var(--accent-edge); }
+
+.node-head { display: flex; align-items: flex-start; gap: 9px; }
+.node-mark { color: var(--ink-3); flex: none; margin-top: 2px; }
+.node-card.self .node-mark { color: var(--accent); }
+.node-heading { flex: 1; min-width: 0; }
+.node-name {
+    font-size: 15.5px; font-weight: 600; letter-spacing: -0.005em;
+    color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* A node ID standing in for a name is an identifier, not a word, so it is set
+   as one. */
+.node-name.unnamed { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+.node-id { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+
+.node-here {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px; font-weight: 600;
+    white-space: nowrap;
+}
+
+.node-rows {
+    margin-top: 13px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line-2);
+    display: flex; flex-direction: column; gap: 7px;
+}
+.node-card.self .node-rows { border-top-color: var(--accent-edge); }
+.node-row { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; }
+.node-row-label { flex: none; width: 74px; color: var(--ink-3); }
+.node-row-body { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.node-value {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.node-value.ident { color: var(--ink); font-weight: 500; }
+/* A state with no identifier to qualify is the value itself, so it reads as
+   prose rather than as a chip attached to nothing. */
+.node-value.absent { font-family: var(--font-body); font-size: 12.5px; }
+
+.node-chip {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px; font-weight: 600;
+    white-space: nowrap;
+}
+.node-chip.warn { background: var(--warn-soft); color: oklch(0.50 0.11 75); border: 1px solid oklch(0.87 0.06 75); }
+/* Muted, not amber: "Not installed" is a fact about a node, not a fault in it. */
+.node-chip.muted { background: var(--surface-2); color: var(--ink-3); border: 1px solid var(--line); }
+
+.node-card.invite {
+    display: flex; align-items: center; gap: 12px;
+    border-style: dashed;
+    background: transparent;
+    box-shadow: none;
+}
+.node-invite-plus {
+    width: 32px; height: 32px; flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: grid; place-items: center;
+    color: var(--ink-3);
+    transition: border-color .12s, color .12s;
+}
+.node-card.invite:hover .node-invite-plus { border-color: var(--accent-edge); color: var(--accent); }
+.node-invite-text { min-width: 0; }
+.node-invite-title {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+}
+.node-invite-sub { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 1px; }
+
+/* Fixed links out, below the nodes. */
+.resources-head { margin-top: 28px; }
+
+.link-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .12s, box-shadow .12s;
+}
+.link-card:hover { border-color: var(--accent-edge); box-shadow: var(--shadow-md); }
+
+.link-icon {
+    width: 34px; height: 34px; flex: none;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    display: grid; place-items: center;
+    color: var(--ink-2);
+    transition: color .12s, border-color .12s;
+}
+.link-card:hover .link-icon { color: var(--accent); border-color: var(--accent-edge); }
+
+.link-text { min-width: 0; flex: 1; }
+.link-name {
+    display: block;
+    font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
+    color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Where the card actually goes, said before the click rather than after. */
+.link-host {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-top: 1px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.link-arrow { flex: none; color: var(--ink-3); transition: transform .12s, color .12s; }
+.link-card:hover .link-arrow { color: var(--ink); transform: translate(1px, -1px); }
+
+
+/* Help, between the links out and the reading matter. */
+.help-head { margin-top: 28px; }
+.help-lead { margin: -6px 0 12px; font-size: 13px; color: var(--ink-2); max-width: 62ch; }
+
+/* ══════════════════════════════════════════════
+   Doppler Mapping Tool: the flight path simulator
+   ══════════════════════════════════════════════ */
+
+.sim-head { margin-top: 28px; }
+/* Full width, deliberately: it is the caption for the two panels below it,
+   so it reads as belonging to them rather than as a stray narrow column. */
+.sim-lead { margin: -6px 0 14px; font-size: 13px; line-height: 1.6;
+            color: var(--ink-2); }
+
+/* One above the other, each the full width of the column: the sky first,
+   then what the node records of it. Side by side they were too small to
+   draw in, and the sky could not show the whole beam. */
+.sim { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+.sim-panel { background: var(--surface); border: 1px solid var(--line);
+             border-radius: var(--r-md); padding: 10px 10px 8px; }
+.sim-label { margin: 0 0 6px; padding-left: 2px;
+             font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em;
+             color: var(--ink-3); font-weight: 600; }
+
+/* touch-action stops a drag across the sky scrolling the page on a phone. */
+.sim-scene { display: block; width: 100%; height: auto; touch-action: none;
+             user-select: none; -webkit-user-select: none; }
+#fs-map { cursor: crosshair; }
+
+.sim-base { stroke: var(--line); stroke-width: 1.4; }
+.sim-beam { fill: var(--accent); opacity: 0.08; }
+.sim-beam-edge { stroke: var(--accent-edge); stroke-width: 1; fill: none; }
+.sim-flightpath { stroke: var(--ink-3); stroke-width: 1.4; fill: none;
+                  stroke-dasharray: 3 3; opacity: 0.75; }
+.sim-track { stroke: var(--accent); stroke-width: 1.8; fill: none;
+             stroke-linecap: round; stroke-linejoin: round; }
+.sim-grid { stroke: var(--line-2); stroke-width: 1; }
+/* In the drawing's own units, so it scales with the panel: about 12px on a
+   desktop column, and held near 10px on a phone, where the panel is narrow. */
+.sim-axis-label { font-family: var(--font-body); font-size: 7.5px; fill: var(--ink-3); }
+/* The sky is drawn 1.3 times further out than the plot, so its labels are
+   1.3 times larger in its units to come out the same size on screen. */
+#fs-map .sim-axis-label { font-size: 9.75px; }
+@media (max-width: 760px) {
+    .sim-axis-label { font-size: 12px; }
+    #fs-map .sim-axis-label { font-size: 15.6px; }
+}
+.sim-mark { fill: var(--ink-2); }
+.sim-grab { cursor: grab; }
+.sim-grab:active { cursor: grabbing; }
+/* No focus box, ever: grabbing the knob focuses it, and the browser's outline
+   then sat round it as a black rectangle. A keyboard user still needs to see
+   where they are, so for them the ring itself thickens. */
+.sim-grab:focus { outline: none; }
+.sim-grab:focus-visible circle + circle { stroke-width: 3; }
+.sim-aim-label { font-family: var(--font-body); font-size: 9.75px; font-weight: 600; fill: var(--accent); }
+@media (max-width: 760px) { .sim-aim-label { font-size: 15.6px; } }
+
+.sim-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+                margin-top: 12px; }
+.sim-btn { font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+           padding: 5px 13px; border-radius: var(--r-sm);
+           border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.sim-btn:hover { border-color: var(--accent-edge); color: var(--accent); }
+.sim-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sim-btn.primary:hover { color: #fff; opacity: 0.92; }
+.sim-spacer { flex: 1; }
+.sim-readout { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; }
+.sim-readout > span { display: flex; align-items: baseline; gap: 6px; }
+.sim-readout .k { color: var(--ink-3); }
+.sim-readout .v { font-family: var(--font-mono); font-weight: 500; color: var(--ink);
+                  font-variant-numeric: tabular-nums; }
+.sim-hint { margin: 10px 0 0; font-size: 11.5px; color: var(--ink-3); max-width: 64ch; }
+
+/* ══════════════════════════════════════════════
+   SCOPE PAGES (Tracker, Passive Radar)
+   A heading row, then one framed panel: a toolbar with a status line and
+   segmented controls, the plot, and a footer key.
+   See docs/architecture.md#scope-pages
+   ══════════════════════════════════════════════ */
+/* Full width. These pages are plots, and want every pixel: a delay axis
+   spanning hundreds of km. Nothing in base.html constrains the content block. */
+.scope-wrap { max-width: none; margin: 0; padding: 18px 20px 28px; }
+/* Centred, not baseline-aligned: a 9.5px chip sitting on a 25.6px baseline
+   hangs below the middle of the word beside it. */
+.scope-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.scope-head h1 { margin: 0; font-size: 1.6rem; }
+
+.scope-panel { border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-card); overflow: hidden; }
+
+.scope-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+             padding: 10px 13px; border-bottom: 1px solid var(--color-border); background: var(--color-bg-warm); }
+/* The dot is green by default: .stale is amber, .lost is red. */
+.scope-status { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--color-muted); }
+.scope-status .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+                     background: var(--color-success); margin-right: 6px; vertical-align: 1px; }
+.scope-status.stale .dot { background: var(--color-warning); }
+.scope-status.lost .dot { background: var(--color-danger); }
+.scope-spacer { flex: 1 1 auto; }
+
+.scope-ctl { display: inline-flex; align-items: center; gap: 6px; }
+.scope-lab { font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: .08em;
+             text-transform: uppercase; color: var(--color-muted); }
+
+/* A segmented control: buttons in a group, the pressed one filled. Scoped to
+   these pages because .seg also names the Configuration page's peak-meter
+   segments (.peak-meter .seg). */
+.scope-wrap .seg { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+                   overflow: hidden; background: var(--color-card); }
+.scope-wrap .seg button { font: inherit; font-size: 11.5px; padding: 4px 10px; border: 0;
+                          border-right: 1px solid var(--color-border); background: transparent;
+                          color: var(--color-muted); cursor: pointer; white-space: nowrap; }
+.scope-wrap .seg button:last-child { border-right: 0; }
+.scope-wrap .seg button:hover { color: var(--color-text); background: var(--color-bg-warm); }
+.scope-wrap .seg button[aria-pressed="true"] { background: var(--color-text); color: var(--color-card); }
+
+.scope-foot { display: flex; align-items: center; gap: 10px; padding: 7px 13px 8px;
+              border-top: 1px solid var(--color-border-light); }
+
+/* Icon buttons, such as the settings gear. */
+.ic-btn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+          border-radius: var(--radius-sm); background: transparent; color: var(--color-muted); cursor: pointer; }
+.ic-btn:hover { background: var(--color-border-light); color: var(--color-text); }
+.ic-btn.dngr:hover { color: var(--color-danger); }
+.ic-btn svg { width: 15px; height: 15px; display: block; }
+
+.linkbtn { font: inherit; background: none; border: 0; padding: 0; color: var(--color-primary);
+           cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* What a narrow view cannot show. Warning colours, because it is a prompt to
+   look, not a fault. */
+.oov-alert { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono, monospace);
+             font-size: 11px; color: var(--warn-ink); background: var(--warn-soft);
+             border: 1px solid oklch(0.87 0.06 75); border-radius: 999px; padding: 2px 4px 2px 9px; }
+.oov-alert[hidden] { display: none; }
+.oov-alert .linkbtn { font-size: 11px; color: var(--warn-ink); padding: 0 5px; }
+
+/* The settings dialog: a native <dialog>, since these pages do not load
+   Bootstrap's JavaScript. */
+.scope-dlg { border: 1px solid var(--color-border); border-radius: var(--radius); padding: 0;
+             width: min(420px, calc(100vw - 32px)); background: var(--color-card); color: var(--color-text); }
+.scope-dlg::backdrop { background: rgba(20, 22, 28, 0.35); }
+.scope-dlg h2 { margin: 0; font-size: 1.05rem; }
+.dlg-head { padding: 14px 16px 0; }
+.dlg-body { padding: 12px 16px 4px; }
+.dlg-body .ds-field + .ds-field { margin-top: 16px; }
+.dlg-input-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono, monospace); }
+.dlg-input-row .ds-input { width: 120px; }
+.dlg-err { font-size: 12px; color: var(--color-danger); }
+.dlg-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px 14px; }

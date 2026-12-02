@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<!--
+  A replay of retina-gui's Tracker page, for the landing page.
+  Copied from retina-gui templates/tracker.html at 3881d63 with base.html folded in.
+  Every change from that copy is marked "REPLAY:". See README.md.
+-->
+<html>
+<head>
+    <title>Tracker replay - RETINA</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="common.css" rel="stylesheet">
+    <style>
+/* REPLAY: the embed has no fleet bar or footer, so the page shell does not
+   stretch to the viewport, and the frame sits tighter in the landing page. */
+.page { min-height: 0; }
+.scope-wrap { padding: 12px 14px 14px; }
+.replay-chip { font-family: var(--font-mono, monospace); font-size: 10.5px; color: var(--ink-2);
+               background: var(--color-bg-warm); border: 1px solid var(--color-border);
+               border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+
+/* The heading, panel, toolbar, status line, segmented controls and footer
+   are shared with the Passive Radar page, in common.css (SCOPE PAGES). */
+/* Height follows the viewport now that width is not the limit: a fixed 640px
+   left most of a large screen empty below the panel. Clamped so it stays
+   usable on a laptop and does not become a letterbox on a monitor. */
+.trk-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px;
+            height: clamp(520px, 72vh, 980px); }
+@media (max-width: 900px) {
+  .trk-body { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .trk-rail { border-left: 0 !important; border-top: 1px solid var(--color-border); height: 380px; }
+  .trk-plotwrap { height: 420px; }
+}
+
+.trk-plotwrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; }
+.trk-plotbox { position: relative; min-height: 0; }
+#plot { width: 100%; height: 100%; min-height: 0; }
+/* Inside the plot area's top right corner (the plot's own margins are 12px and
+   14px). Shown only while the viewer's zoom differs from the current views.
+   See docs/features/tracker.md#reset-view */
+.trk-resetview { position: absolute; top: 20px; right: 24px; z-index: 5;
+                 box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.trk-resetview[hidden] { display: none; }
+.snr-key { display: flex; align-items: center; gap: 7px; }
+.snr-ramp { width: 96px; height: 8px; border-radius: 999px; border: 1px solid var(--color-border);
+            background: linear-gradient(to right, #cde2fb, #9ec5f4, #6da7ec, #3987e5, #1c5cab, #0d366b); }
+
+/* ── The rail ─────────────────────────────────────────── */
+.trk-rail { border-left: 1px solid var(--color-border); display: grid;
+            grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; background: var(--color-card); }
+.rail-head { display: flex; align-items: center; gap: 8px; padding: 8px 11px;
+             border-bottom: 1px solid var(--color-border-light); }
+.rail-count { font-family: var(--font-mono, monospace); font-size: 10.5px; font-weight: 600;
+              color: var(--color-text); background: var(--color-bg-warm); border-radius: 999px; padding: 1px 7px; }
+.rail-sel { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--color-muted);
+            background: var(--color-card); border: 1px solid var(--color-border);
+            border-radius: var(--radius-sm); padding: 3px 5px; cursor: pointer; }
+.rail-filter { display: flex; align-items: center; gap: 5px; padding: 6px 11px;
+               border-bottom: 1px solid var(--color-border-light); background: var(--color-bg-warm); }
+.fchip { font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 600; letter-spacing: .04em;
+         padding: 3px 8px; border-radius: 999px; border: 1px solid var(--color-border);
+         background: var(--color-card); color: var(--color-muted); cursor: pointer; }
+.fchip:hover { color: var(--color-text); }
+.fchip[aria-pressed="true"] { background: var(--color-text); color: var(--color-card); border-color: var(--color-text); }
+
+.rail-list { overflow-y: auto; min-height: 0; }
+.rail-empty { padding: 22px 14px; text-align: center; font-family: var(--font-mono, monospace);
+              font-size: 11px; color: var(--color-muted); line-height: 1.6; }
+
+.trk-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 0 9px;
+           align-items: start; padding: 8px 11px 9px; border-bottom: 1px solid var(--color-border-light);
+           cursor: pointer; }
+.trk-row:hover { background: var(--color-bg-warm); }
+.trk-row.sel { background: var(--color-primary-wash); }
+
+.trk-swatch { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; }
+.trk-main { min-width: 0; display: grid; gap: 2px; }
+.trk-id { font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 600; color: var(--color-text); }
+.trk-meta { font-family: var(--font-mono, monospace); font-size: 10.5px; color: var(--color-muted);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.chip { font-family: var(--font-mono, monospace); font-size: 9.5px; font-weight: 600; letter-spacing: .05em;
+        text-transform: uppercase; padding: 1.5px 6px; border-radius: 3px; border: 1px solid; white-space: nowrap; }
+.chip.ok { color: var(--color-success); background: var(--color-success-bg); border-color: var(--color-success-border); }
+
+/* Flagged tracks get a dot, not a badge: retina-tracker's anomaly detector
+   is not trusted yet, and a solid label would be read as a verdict. */
+.flagdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+           background: var(--color-warning); margin-left: 6px; vertical-align: 1px; }
+
+.trk-acts { display: flex; gap: 2px; opacity: .4; }
+.trk-row:hover .trk-acts, .trk-row:focus-within .trk-acts { opacity: 1; }
+
+.trk-row.hid .trk-swatch { opacity: .3; }
+.trk-row.hid .trk-id { color: var(--color-muted); }
+.trk-row.hid .trk-meta, .trk-row.hid .trk-chips { opacity: .5; }
+.trk-row.hid .eye-on { display: none; }
+.trk-row:not(.hid) .eye-off { display: none; }
+
+/* The diagnostic tier: what the tracker thinks, one row at a time. */
+.trk-detail { grid-column: 2 / -1; margin-top: 6px; padding: 7px 9px; border-radius: var(--radius-sm);
+              background: var(--color-bg-warm); border: 1px solid var(--color-border-light);
+              display: grid; gap: 3px; }
+.trk-detail div { font-family: var(--font-mono, monospace); font-size: 10.5px; color: var(--color-muted); }
+.trk-detail b { color: var(--color-text); font-weight: 600; }
+
+.chip.oov { color: var(--warn-ink); background: var(--warn-soft); border-color: oklch(0.87 0.06 75); }
+
+
+
+/* ── The wedge view ───────────────────────────────────────
+   One panel, two displays: only the active one's controls and body show.
+   See docs/features/tracker.md#wedge-view */
+.scope-panel[data-display="wedge"] .dd-only,
+.scope-panel:not([data-display="wedge"]) .wedge-only { display: none !important; }
+
+/* The Drone view draws on the scope with its own controls, in developer mode
+   only. See docs/features/tracker.md#drone-view */
+.scope-panel[data-display="drone"] .no-drone,
+.scope-panel:not([data-display="drone"]) .drone-only { display: none !important; }
+.drone-key { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono, monospace);
+             font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+.drone-key i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; }
+.drone-key .untested { background: rgba(120, 120, 120, .22); }
+.drone-key .hum { background: rgba(217, 119, 6, .22); border: 1px dashed rgba(180, 83, 9, .7); }
+
+.wedge-wrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.wedge-wrap .scope-foot { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 900px) { .wedge-wrap { height: 460px; } }
+.wedge-box { position: relative; min-height: 0; }
+#wedgeMap { position: absolute; inset: 0; background: #f4f3ef; }
+.wedge-ov { position: absolute; z-index: 500; font-family: var(--font-mono, monospace); }
+.wedge-hud { right: 12px; top: 12px; width: 300px; max-width: calc(100% - 80px); display: grid; gap: 6px;
+             background: rgba(255, 255, 255, .94); border: 1px solid var(--color-border); border-radius: 8px;
+             padding: 9px 11px 10px; box-shadow: var(--shadow-pop); }
+.wedge-hud[hidden], .wedge-notice[hidden] { display: none; }
+.wedge-hud-top { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--color-text); }
+.wedge-hud-top b { font-weight: 600; }
+.wedge-hud-dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.wedge-hud-bar { height: 4px; border-radius: 999px; background: var(--color-border); overflow: hidden; }
+.wedge-hud-bar span { display: block; height: 100%; width: 0; border-radius: 999px; }
+.wedge-hud-sub { font-size: 10px; color: var(--color-muted); }
+.wedge-notice { left: 50%; top: 14px; transform: translateX(-50%); width: min(460px, calc(100% - 120px));
+                font-family: var(--font-body); font-size: 12px; line-height: 1.45; color: var(--warn-ink);
+                background: var(--warn-soft); border: 1px solid oklch(0.87 0.06 75); border-radius: 8px; padding: 9px 12px; }
+.wedge-key { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono, monospace);
+             font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+.wedge-key svg { width: 22px; height: 12px; display: block; }
+.hold-chip { font-family: var(--font-mono, monospace); font-size: 10.5px; color: var(--ink-2); white-space: nowrap;
+             background: var(--ok-soft); border: 1px solid var(--ok-edge); border-radius: 999px; padding: 3px 9px; }
+.hold-chip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: -1px;
+               background: rgba(22, 163, 74, .28); border: 1px solid #15803d; }
+.wedge-plane { background: none; border: 0; }
+.wedge-plane svg { display: block; overflow: visible; }
+.wedge-plane span { position: absolute; left: 14px; top: -14px; font-family: var(--font-mono, monospace); font-size: 10.5px;
+                    font-weight: 600; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.ds-btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+/* ── Stored Detections ───────────────────────────────────
+   Records retina-tracker kept on disk, read from its store.
+   See docs/features/tracker.md#stored-detections */
+.scope-panel[data-display="stored"] .no-stored,
+.scope-panel:not([data-display="stored"]) .stored-only { display: none !important; }
+.sd-wrap [hidden] { display: none !important; }
+.sd-explain { margin: 0; padding: 11px 14px; border-bottom: 1px solid var(--color-border-light);
+              font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.sd-explain b { color: var(--color-text); font-weight: 600; }
+.sd-filters { display: flex; align-items: center; gap: 5px; padding: 6px 12px; flex-wrap: wrap;
+              border-bottom: 1px solid var(--color-border-light); background: var(--color-bg-warm); }
+.sd-filters .scope-lab { margin-right: 4px; }
+.sd-chip { font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 600; letter-spacing: .04em;
+           padding: 3px 8px; border-radius: 999px; border: 1px solid var(--color-border);
+           background: var(--color-card); color: var(--color-muted); cursor: pointer; }
+.sd-chip:hover { color: var(--color-text); }
+.sd-chip[aria-pressed="true"] { background: var(--color-text); color: var(--color-card); border-color: var(--color-text); }
+.sd-tbl { overflow: auto; max-height: 302px; }
+.sd-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono, monospace); font-size: 11.5px;
+            font-variant-numeric: tabular-nums; }
+.sd-table th { position: sticky; top: 0; z-index: 1; background: var(--color-card); text-align: left;
+               font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+               color: var(--color-muted); padding: 8px 12px 7px; border-bottom: 1px solid var(--color-border);
+               white-space: nowrap; }
+.sd-table td { padding: 0 12px; height: 34px; border-bottom: 1px solid var(--color-border-light);
+               white-space: nowrap; color: var(--ink-2); }
+.sd-table .n { text-align: right; }
+.sd-row { cursor: pointer; }
+.sd-row:hover td { background: var(--color-bg-warm); }
+.sd-row.sel td { background: var(--color-primary-wash); }
+.sd-row td.t { color: var(--color-text); font-weight: 500; }
+.sd-rowbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+             display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
+.sd-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.sd-sw.lg { width: 11px; height: 11px; }
+.sd-table .pos { color: oklch(0.45 0.13 30); }
+.sd-table .neg { color: oklch(0.45 0.13 250); }
+.sd-none { color: var(--color-muted); }
+.sd-empty { text-align: center !important; color: var(--color-muted); height: 60px !important; }
+.chip.part { color: var(--warn-ink); background: var(--warn-soft); border-color: oklch(0.87 0.06 75); }
+.sd-foot { display: flex; align-items: center; gap: 10px; padding: 7px 12px; min-height: 40px; box-sizing: border-box;
+           border-bottom: 1px solid var(--color-border); font-family: var(--font-mono, monospace);
+           font-size: 10.5px; color: var(--color-muted); }
+.sd-msg, .sd-dmsg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+                    text-align: center; padding: 32px 22px; min-height: 120px; }
+.sd-msg p, .sd-dmsg p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); max-width: 420px; }
+.sd-msg p.sd-msg-main, .sd-dmsg p.sd-msg-main { color: var(--color-text); font-weight: 500; }
+.sd-reason { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--ink-2);
+             background: var(--color-bg-warm); border: 1px solid var(--color-border-light);
+             border-radius: 6px; padding: 4px 8px; }
+.sd-detail { padding: 14px 16px 16px; }
+.sd-body { display: flex; flex-wrap: wrap; gap: 16px; }
+.sd-dplot { flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sd-side { flex: 1 1 260px; max-width: 340px; min-width: 0; }
+.sd-dhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.sd-dhead h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.sd-sub { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--color-muted); }
+.sd-plotlab { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+.sd-plotlab b { color: var(--color-text); font-weight: 600; margin-right: 8px; }
+#sdPlot { width: 100%; height: 380px; }
+.sd-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono, monospace);
+          font-size: 10.5px; color: var(--ink-2); padding-top: 2px; }
+.sd-key span { display: inline-flex; align-items: center; gap: 6px; }
+.sd-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #6b7280; }
+.sd-key i.ring { background: #6b7280; box-shadow: 0 0 0 2px #b45309; }
+.sd-key i.other { background: rgba(107,114,128,0.6); width: 7px; height: 7px; }
+.sd-key i.same { width: 7px; height: 7px; opacity: 0.55; }
+.sd-key i.lim { width: 18px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed rgba(161,98,7,0.85); }
+.sd-facts { margin: 0; border: 1px solid var(--color-border-light); border-radius: 8px; background: var(--color-bg-warm); }
+.sd-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px;
+                border-bottom: 1px solid var(--color-border-light); }
+.sd-facts div:last-child { border-bottom: 0; }
+.sd-facts dt { font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: .06em;
+               text-transform: uppercase; color: var(--color-muted); padding-top: 1px; }
+.sd-facts dd { margin: 0; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--color-text); text-align: right; }
+.sd-facts dd small { display: block; font-size: 10.5px; color: var(--color-muted); margin-top: 1px; }
+
+.rail-foot { padding: 8px 11px; border-top: 1px solid var(--color-border-light);
+             font-family: var(--font-mono, monospace); font-size: 10.5px; color: var(--color-muted);
+             display: flex; align-items: center; gap: 8px; min-height: 36px; }
+    </style>
+</head>
+<body>
+<div class="page">
+<div class="scope-wrap">
+  <div class="scope-head">
+    <h1>Tracker</h1>
+    <span class="beta-chip">Beta</span>
+    <!-- REPLAY: says what is playing; filled in once the clip loads. The
+         Display control is gone: only the Delay / Doppler view is copied. -->
+    <span class="replay-chip" id="replayChip">Recorded replay</span>
+    <span class="scope-spacer"></span>
+    <button type="button" class="ic-btn" id="settingsBtn" aria-haspopup="dialog"
+            aria-label="Tracker settings" title="Tracker settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>
+    </button>
+  </div>
+
+  <div class="scope-panel" id="trkPanel" data-display="scope">
+    <div class="scope-bar">
+      <span class="scope-status no-stored" id="trkStatus"><span class="dot"></span>connecting&hellip;</span>
+      <span class="scope-status stored-only" id="sdStatus"><span class="dot"></span>loading&hellip;</span>
+      <span class="oov-alert dd-only no-stored" id="oovAlert" role="status" hidden
+            title="Tracks in this window with a point outside the narrow Doppler or delay range. The node processes its full span; only the plot is narrowed.">
+        <span id="oovText"></span>
+        <button type="button" class="linkbtn" id="oovShowBtn">Show full span</button>
+      </span>
+      <span class="scope-spacer"></span>
+
+      <div class="scope-ctl dd-only no-drone no-stored">
+        <span class="scope-lab">Doppler</span>
+        <div class="seg" role="group" aria-label="Doppler range">
+          <button type="button" data-dop="narrow" aria-pressed="true" id="dopNarrowBtn"
+                  title="The narrow range, set with the gear. Where ordinary air traffic sits.">&plusmn;300</button>
+          <button type="button" data-dop="full" aria-pressed="false" id="dopFullBtn"
+                  title="Everything the node processes.">Full</button>
+        </div>
+      </div>
+
+      <div class="scope-ctl dd-only no-drone no-stored">
+        <span class="scope-lab">Delay</span>
+        <div class="seg" role="group" aria-label="Delay range">
+          <button type="button" data-del="narrow" aria-pressed="false" id="delNarrowBtn"
+                  title="The narrow range, set with the gear. The near part of the bistatic range axis.">30 km</button>
+          <button type="button" data-del="full" aria-pressed="true" id="delFullBtn"
+                  title="Everything the node processes.">Full</button>
+        </div>
+      </div>
+
+      <!-- Kilometres or miles, for this browser, shared with the Passive Radar page.
+           See docs/features/tracker.md#units -->
+      <div class="scope-ctl no-drone">
+        <span class="scope-lab">Units</span>
+        <div class="seg" role="group" aria-label="Units">
+          <button type="button" data-units="metric" aria-pressed="true"
+                  title="Kilometres and km/h.">km</button>
+          <button type="button" data-units="imperial" aria-pressed="false"
+                  title="Miles and mph. The Drone view stays in metres.">mi</button>
+        </div>
+      </div>
+
+      <div class="scope-ctl no-drone no-stored">
+        <span class="scope-lab">View</span>
+        <div class="seg" role="group" aria-label="View window">
+          <button type="button" data-win="300" aria-pressed="false">5m</button>
+          <button type="button" data-win="900" aria-pressed="true">15m</button>
+          <button type="button" data-win="3600" aria-pressed="false">1h</button>
+          <!-- REPLAY: no 4h; the clip is 75 minutes. -->
+        </div>
+      </div>
+
+      <div class="scope-ctl dd-only no-stored">
+        <span class="scope-lab">Detections</span>
+        <div class="seg" role="group" aria-label="Detection layer">
+          <button type="button" data-layer="all" aria-pressed="true">All</button>
+          <button type="button" data-layer="unassociated" aria-pressed="false"
+                  title="Considered by the tracker, and no confirmed track claimed it. Its miss list.">Unassoc</button>
+          <!-- No Below SNR button: the class is always empty since retina-tracker
+               v0.5.0, which tracks every detection. The class itself is still
+               plotted under All, so an older tracker loses nothing.
+               See docs/features/tracker.md#what-is-plotted -->
+          <button type="button" data-layer="off" aria-pressed="false">Off</button>
+        </div>
+      </div>
+
+      <div class="scope-ctl no-drone no-stored">
+        <span class="scope-lab">Tracks</span>
+        <div class="seg" role="group" aria-label="Track overlay">
+          <button type="button" data-tracks="on" aria-pressed="true">On</button>
+          <button type="button" data-tracks="off" aria-pressed="false"
+                  title="Leaves the detections alone on the scope, as the node recorded them.">Off</button>
+        </div>
+      </div>
+      <!-- REPLAY: no Drone view controls, no wedge controls, and no Clear
+           buffer: there is no node behind this page to clear. -->
+    </div>
+
+    <div class="trk-body no-stored">
+      <div class="trk-plotwrap dd-only">
+        <div class="trk-plotbox">
+          <div id="plot"></div>
+          <button type="button" id="resetViewBtn" class="ds-btn ghost sm trk-resetview" hidden
+                  title="Zooms back out to the ranges set by the toolbar. Double-clicking the plot does the same.">
+            Reset View
+          </button>
+        </div>
+        <div class="scope-foot">
+          <div class="snr-key">
+            <span class="scope-lab">SNR</span>
+            <span class="snr-ramp" aria-hidden="true"></span>
+            <span class="scope-lab">0 &rarr; 20 dB</span>
+          </div>
+          <span class="scope-spacer"></span>
+          <span class="scope-lab" id="detCount"></span>
+        </div>
+      </div>
+
+      <!-- REPLAY: the wedge view and Stored Detections are not copied. The
+           wedge places the receiver on a map, and both read node endpoints. -->
+      <aside class="trk-rail" aria-label="Tracks">
+        <div class="rail-head">
+          <span class="scope-lab">Tracks</span>
+          <span class="rail-count" id="railCount">0</span>
+          <span class="scope-spacer"></span>
+          <label class="scope-lab" for="sortSel">Sort</label>
+          <select class="rail-sel" id="sortSel" aria-label="Sort tracks">
+            <option value="recent">newest</option>
+            <option value="longest">longest</option>
+            <option value="strongest">strongest</option>
+            <option value="points">most points</option>
+          </select>
+        </div>
+        <div class="rail-filter" role="group" aria-label="Filter tracks">
+          <button type="button" class="fchip" data-filter="all" aria-pressed="true">ALL</button>
+          <button type="button" class="fchip" data-filter="adsb" aria-pressed="false">ADS-B</button>
+          <button type="button" class="fchip" data-filter="flagged" aria-pressed="false">FLAGGED</button>
+          <button type="button" class="fchip" data-filter="unmatched" aria-pressed="false">UNMATCHED</button>
+        </div>
+        <div class="rail-list" id="railList"></div>
+        <div class="rail-foot" id="railFoot">Hover a row to isolate it.</div>
+      </aside>
+    </div>
+  </div>
+
+  <dialog class="scope-dlg" id="settingsDlg" aria-labelledby="settingsTitle">
+    <form id="settingsForm" novalidate>
+      <div class="dlg-head"><h2 id="settingsTitle">Tracker settings</h2></div>
+      <div class="dlg-body">
+        <div class="ds-field">
+          <label class="ds-field-label" for="narrowHzInput">Narrow Doppler range</label>
+          <div class="dlg-input-row">
+            <span>&plusmn;</span>
+            <input class="ds-input mono" id="narrowHzInput" type="number" min="1" step="1"
+                   inputmode="numeric" aria-describedby="narrowHzHelp narrowHzErr">
+            <span>Hz</span>
+          </div>
+          <div class="ds-field-help" id="narrowHzHelp">
+            What the Doppler toggle's narrow setting shows. The node processes
+            <span id="fullSpanText">its full span</span> either way, so this changes the plot
+            only. Saved in this browser.
+          </div>
+          <div class="dlg-err" id="narrowHzErr" role="alert" hidden></div>
+        </div>
+        <div class="ds-field">
+          <label class="ds-field-label" for="narrowKmInput">Narrow delay range</label>
+          <div class="dlg-input-row">
+            <span>out to</span>
+            <input class="ds-input mono" id="narrowKmInput" type="number" min="1" step="1"
+                   inputmode="numeric" aria-describedby="narrowKmHelp narrowKmErr">
+            <span id="narrowKmUnit">km</span>
+          </div>
+          <div class="ds-field-help" id="narrowKmHelp">
+            What the Delay toggle's narrow setting shows, in bistatic range. The node processes
+            <span id="fullDelayText">its full range</span> either way, so this changes the plot
+            only. Saved in this browser.
+          </div>
+          <div class="dlg-err" id="narrowKmErr" role="alert" hidden></div>
+        </div>
+        <!-- REPLAY: no Drone view fields. -->
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="linkbtn" id="narrowResetBtn">Reset to defaults</button>
+        <span class="scope-spacer"></span>
+        <button type="button" class="ds-btn ghost sm" id="settingsCancel">Cancel</button>
+        <button type="submit" class="ds-btn primary sm">Save</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.7.0/plotly.min.js"></script>
+<!-- REPLAY: no Leaflet, wedge or Stored Detections scripts; replay.js stands
+     in for the stream. -->
+<script src="units.js"></script>
+<script src="scope-controls.js"></script>
+<script src="replay.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var plotDiv = document.getElementById('plot');
+    var statusEl = document.getElementById('trkStatus');
+    var railList = document.getElementById('railList');
+    var railFoot = document.getElementById('railFoot');
+    var railCount = document.getElementById('railCount');
+    var detCount = document.getElementById('detCount');
+    var oovAlert = document.getElementById('oovAlert');
+    var oovText = document.getElementById('oovText');
+    var panel = document.getElementById('trkPanel');
+
+    // The node's own ambiguity bounds; null axes autoscale. Never guess a range.
+    // See docs/features/tracker.md#axis-bounds
+    // REPLAY: what axis_bounds() gives for the recorded node's config:
+    // ambiguity delay -10..400 bins at fs 2 MHz, Doppler -1000..1000 Hz.
+    var AXES = { delay: [-1.49896229, 59.9584916], doppler: [-1000, 1000] };
+    // What the detector reports, for the Drone view; null outside developer mode.
+    // See docs/features/tracker.md#drone-view
+    // REPLAY: always null, as outside developer mode. No CSRF token: nothing posts.
+    var DRONE = null;
+
+    // 15 min, not 4 h: only sets how much the node sends on open.
+    // See docs/features/tracker.md#view-window
+    var DEFAULT_WINDOW = 900;
+
+    // Hue from a hash of the track id, so it never changes. Collisions past
+    // twelve tracks are tolerated. See docs/features/tracker.md#what-is-plotted
+    var HUES = [210, 145, 30, 285, 340, 175, 55, 250, 100, 315, 12, 195];
+    var SNR_COLORSCALE = [
+        [0.00, '#cde2fb'], [0.20, '#9ec5f4'], [0.40, '#6da7ec'],
+        [0.60, '#3987e5'], [0.80, '#1c5cab'], [1.00, '#0d366b']
+    ];
+
+    var hueCache = {};
+    function hueFor(id) {
+        if (!(id in hueCache)) {
+            var h = 0;
+            for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+            hueCache[id] = HUES[h % HUES.length];
+        }
+        return hueCache[id];
+    }
+    function colorFor(id) { return 'hsl(' + hueFor(id) + ',58%,42%)'; }
+
+    // ── State ────────────────────────────────────────────────────────────
+
+    function emptyCols() { return { t: [], delay: [], doppler: [], snr: [] }; }
+
+    // The three detection classes retina-tracker reports; the page infers none.
+    // See docs/features/tracker.md#what-is-plotted
+    var CLASSES = ['associated', 'unassociated', 'below_snr'];
+
+    function emptyStore() {
+        var det = {};
+        CLASSES.forEach(function (c) { det[c] = emptyCols(); });
+        return { det: det, tracks: {} };
+    }
+
+    var store = emptyStore();
+    var lastTs = 0;            // newest timestamp held, used as "now"
+    var lastTsAt = 0;          // browser time when lastTs last moved
+
+    // Node time, carried forward by the browser's own elapsed time so the
+    // Drone view keeps fading through a quiet spell. Only a difference of
+    // browser times is used, so clock skew still does not matter.
+    function nowMs() { return lastTs ? lastTs + (Date.now() - lastTsAt) : 0; }
+
+    var state = {
+        window: DEFAULT_WINDOW,
+        layer: 'all',
+        tracks: 'on',
+        sort: 'recent',
+        filter: 'all',
+        hidden: {},
+        removed: {},
+        expanded: null,
+        hover: null
+    };
+
+    var saved = ScopeControls.storage('tracker');
+    var remember = saved.remember, recall = saved.recall;
+
+    state.window = parseInt(recall('window', DEFAULT_WINDOW), 10) || DEFAULT_WINDOW;
+    // REPLAY: the clip is 75 minutes, so there is no 4h button to fall back from.
+    if ([300, 900, 3600].indexOf(state.window) === -1) state.window = DEFAULT_WINDOW;
+    // Only the layers that still have a button. A remembered 'below_snr' from
+    // before that button went, or anything a hand-edited localStorage carries,
+    // falls back to All rather than opening on a layer with no way to leave it.
+    var OFFERED_LAYERS = ['all', 'unassociated', 'off'];
+    state.layer = recall('layer', 'all');
+    if (OFFERED_LAYERS.indexOf(state.layer) === -1) state.layer = 'all';
+    state.tracks = recall('tracks', 'on');
+    state.sort = recall('sort', 'recent');
+    state.filter = recall('filter', 'all');
+    // REPLAY: only the Delay / Doppler scope is copied, so it is always the
+    // display, and there are no Stored Detections records to link to.
+    state.display = 'scope';
+
+    // ── Doppler and delay views, and units ───────────────────────────────
+
+    // The Narrow/Full toggles, the gear's two narrow ranges and the km/mi
+    // toggle, shared with the Passive Radar page in static/scope-controls.js.
+    // Presentation only: the node processes its whole span (AXES) whichever
+    // view is drawn. See docs/features/tracker.md#shared-controls
+    var views = ScopeControls.create({
+        prefix: 'tracker',
+        state: state,
+        extent: function () { return { x: AXES.delay, y: AXES.doppler }; },
+        onViewChange: scheduleRender,
+        onUnitsChange: function (u) { U = u; scheduleRender(); },
+        labelExtra: labelSlowTracks,
+        dialog: { open: openDroneFields, reset: resetDroneFields, read: readDroneFields, save: saveDroneFields }
+    });
+    // km or mi for this browser (static/units.js). Everything the page reasons
+    // with (the stream, AXES, the narrow range) stays in km; only what is drawn
+    // and written converts. See docs/features/tracker.md#units
+    var U = views.units();
+    var spanHalfWidth = views.spanHalfWidth, narrowRange = views.narrowRange;
+    var dopplerRange = views.dopplerRange, narrowDelayRange = views.narrowDelayRange;
+    var displayDelayRange = views.displayDelayRange, labelRangeButtons = views.labelRangeButtons;
+    var setDopView = views.setDopView, setDelView = views.setDelView;
+    var fmtHzRange = ScopeControls.fmtHzRange, wireSeg = ScopeControls.wireSeg;
+    var showFieldError = ScopeControls.showFieldError;
+    var MAX_NARROW_HZ = ScopeControls.MAX_NARROW_HZ;
+
+    // ── Drone view ───────────────────────────────────────────────────────
+
+    // Developer mode only. Presentation only like the narrow views: the node
+    // and the stream are unchanged. See docs/features/tracker.md#drone-view
+    var DEFAULT_DRONE_M = 1000;
+    var MIN_DRONE_M = 100;
+    var MAX_DRONE_M = 1000000;     // a sanity cap, used only when the range is unknown
+    var DEFAULT_DRONE_HZ = 150;    // when the node reports its whole span
+    var DEFAULT_SLOW_MS = 20;
+    var MAX_SLOW_MS = 1000;
+    var MAX_HUM_ROWS = 8;
+    var DEFAULT_BIN_HZ = 2;        // one Doppler row at the fleet's 0.5 s cpi
+    var FADES = [15, 30];
+    var FLOORS = [0, 5, 8, 12];
+    var DRONE_TRACKS = ['all', 'slow', 'off'];
+    // Mirrors MIN_VIEW_WINDOW_S: the shortest window the node serves. The
+    // Drone view asks for that and fades a shorter one itself.
+    var SERVER_MIN_WINDOW = 60;
+    var FT_PER_M = 3.28084;
+
+    function droneReachM() {
+        return AXES.delay ? Math.ceil(AXES.delay[1] * 1000) : null;
+    }
+
+    function validDroneM(n) {
+        var cap = droneReachM() || MAX_DRONE_M;
+        return Number.isInteger(n) && n >= MIN_DRONE_M && n <= cap ? n : null;
+    }
+
+    function defaultDroneM() {
+        var reach = droneReachM();
+        return reach ? Math.max(MIN_DRONE_M, Math.min(DEFAULT_DRONE_M, reach)) : DEFAULT_DRONE_M;
+    }
+
+    function validSlow(n) {
+        return Number.isInteger(n) && n >= 1 && n <= MAX_SLOW_MS ? n : null;
+    }
+
+    // "60, 120" -> [60, 120]; null when any entry is not a Doppler the node
+    // could report. Empty is valid and means none.
+    function parseHum(text) {
+        var parts = String(text).split(/[\s,]+/).filter(Boolean);
+        if (parts.length > MAX_HUM_ROWS) return null;
+        var cap = spanHalfWidth() || MAX_NARROW_HZ, out = [];
+        for (var i = 0; i < parts.length; i++) {
+            var f = Number(parts[i]);
+            if (!isFinite(f) || f <= 0 || f > cap) return null;
+            if (out.indexOf(f) === -1) out.push(f);
+        }
+        return out.sort(function (a, b) { return a - b; });
+    }
+
+    function recallChoice(key, choices, fallback) {
+        var v = recall(key, fallback);
+        for (var i = 0; i < choices.length; i++) if (String(choices[i]) === v) return choices[i];
+        return fallback;
+    }
+
+    state.fade = recallChoice('fade', FADES, 30);
+    state.floor = recallChoice('floor', FLOORS, 0);
+    state.dtracks = recallChoice('dtracks', DRONE_TRACKS, 'slow');
+    state.droneM = validDroneM(parseInt(recall('droneM', defaultDroneM()), 10)) || defaultDroneM();
+    state.hum = parseHum(recall('hum', '')) || [];
+    state.slowMs = validSlow(parseInt(recall('slowMs', DEFAULT_SLOW_MS), 10)) || DEFAULT_SLOW_MS;
+
+    function droneOn() { return state.display === 'drone'; }
+
+    // ±maxReportedDoppler when the node reports less than its span, else
+    // ±150 Hz; clipped to the span like narrow.
+    function droneDopplerRange() {
+        var half = DRONE && DRONE.max_reported_hz, span = spanHalfWidth();
+        if (!half || (span && half >= span)) half = DEFAULT_DRONE_HZ;
+        var lo = -half, hi = half;
+        if (AXES.doppler) {
+            lo = Math.max(lo, AXES.doppler[0]);
+            hi = Math.min(hi, AXES.doppler[1]);
+            if (lo >= hi) return AXES.doppler.slice();
+        }
+        return [lo, hi];
+    }
+
+    // In metres, from zero (or the nearest range the detector can report, if
+    // that is below zero) out to the gear's range, clipped to what the node
+    // processes.
+    function droneDelayRangeM() {
+        var minM = DRONE && DRONE.near_limit_m !== null ? DRONE.near_limit_m : 0;
+        var lo = Math.min(0, minM), hi = state.droneM;
+        if (AXES.delay) {
+            lo = Math.max(lo, AXES.delay[0] * 1000);
+            hi = Math.min(hi, AXES.delay[1] * 1000);
+            if (lo >= hi) return [AXES.delay[0] * 1000, AXES.delay[1] * 1000];
+        }
+        return [lo, hi];
+    }
+
+    // A hum row is shaded one Doppler bin either side of its frequency.
+    function humHalfWidth() { return (DRONE && DRONE.bin_hz) || DEFAULT_BIN_HZ; }
+    function inHumRow(doppler) {
+        var a = Math.abs(doppler), w = humHalfWidth();
+        for (var i = 0; i < state.hum.length; i++) if (Math.abs(a - state.hum[i]) <= w) return true;
+        return false;
+    }
+
+    function droneRangeText(m) {
+        var text = '≈ ' + Math.round(m * FT_PER_M).toLocaleString() + ' ft';
+        if (DRONE && DRONE.cell_m) text += ', range bins up to ' + Math.floor(m / DRONE.cell_m);
+        return text + '.';
+    }
+
+    // The window the page holds, and the one it asks the node for. The Drone
+    // view holds only its fade time, which is shorter than the node serves.
+    function viewWindow() { return droneOn() ? state.fade : state.window; }
+    function requestWindow() { return droneOn() ? Math.max(SERVER_MIN_WINDOW, state.fade) : state.window; }
+
+    // ── Column helpers ───────────────────────────────────────────────────
+
+    // Track columns also carry lat/lon (null where no verified ADS-B fix),
+    // which only the wedge view reads. See docs/features/tracker.md#message-format
+    function appendCols(dst, src) {
+        var pos = !!(src.lat && dst.lat);
+        for (var i = 0; i < src.t.length; i++) {
+            dst.t.push(src.t[i]);
+            dst.delay.push(src.delay[i]);
+            dst.doppler.push(src.doppler[i]);
+            dst.snr.push(src.snr[i]);
+            if (pos) { dst.lat.push(src.lat[i]); dst.lon.push(src.lon[i]); }
+        }
+    }
+
+    // First index at or after `cutoff`. Both raw and per-track columns
+    // arrive in timestamp order, so this is a bisect rather than a scan.
+    function firstAtOrAfter(ts, cutoff) {
+        var lo = 0, hi = ts.length;
+        while (lo < hi) {
+            var mid = (lo + hi) >> 1;
+            if (ts[mid] < cutoff) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    }
+
+    function sliceCols(cols, from) {
+        if (!from) return cols;
+        var out = {
+            t: cols.t.slice(from), delay: cols.delay.slice(from),
+            doppler: cols.doppler.slice(from), snr: cols.snr.slice(from)
+        };
+        if (cols.lat) { out.lat = cols.lat.slice(from); out.lon = cols.lon.slice(from); }
+        return out;
+    }
+
+    function newestTimestamp() {
+        var newest = 0;
+        CLASSES.forEach(function (c) {
+            var t = store.det[c].t;
+            if (t.length && t[t.length - 1] > newest) newest = t[t.length - 1];
+        });
+        Object.keys(store.tracks).forEach(function (id) {
+            var t = store.tracks[id].t;
+            if (t.length && t[t.length - 1] > newest) newest = t[t.length - 1];
+        });
+        return newest;
+    }
+
+    // The browser ages points out of the window, using node time: the newest
+    // point held is "now", so clock skew does not matter.
+    function pruneToWindow() {
+        var newest = newestTimestamp();
+        if (newest !== lastTs) lastTsAt = Date.now();
+        lastTs = newest;
+        if (!lastTs) return;
+        var cutoff = lastTs - viewWindow() * 1000;
+        CLASSES.forEach(function (c) {
+            store.det[c] = sliceCols(store.det[c], firstAtOrAfter(store.det[c].t, cutoff));
+        });
+        Object.keys(store.tracks).forEach(function (id) {
+            var trk = store.tracks[id];
+            var from = firstAtOrAfter(trk.t, cutoff);
+            if (from >= trk.t.length) {
+                delete store.tracks[id];
+                return;
+            }
+            if (from) {
+                var kept = sliceCols(trk, from);
+                kept.meta = trk.meta;
+                store.tracks[id] = kept;
+            }
+        });
+        capUntracked();
+    }
+
+    // Keep only the newest MAX_UNTRACKED unclaimed detections so draw cost stays
+    // bounded. 'associated' is exempt: it is the evidence tracks are drawn over.
+    // See docs/features/tracker.md#drawing-performance
+    var UNTRACKED = ['unassociated', 'below_snr'];
+    var MAX_UNTRACKED = 25000;
+    var untrackedCapped = false;
+
+    function capUntracked() {
+        var total = 0;
+        UNTRACKED.forEach(function (c) { total += store.det[c].t.length; });
+        var drop = total - MAX_UNTRACKED;
+        untrackedCapped = drop > 0;
+        if (!untrackedCapped) return;
+
+        // Both columns are in timestamp order, so walking their heads drops
+        // exactly the oldest points across the pair without sorting.
+        var from = {};
+        UNTRACKED.forEach(function (c) { from[c] = 0; });
+        while (drop > 0) {
+            var oldest = null;
+            UNTRACKED.forEach(function (c) {
+                if (from[c] >= store.det[c].t.length) return;
+                if (oldest === null ||
+                    store.det[c].t[from[c]] < store.det[oldest].t[from[oldest]]) oldest = c;
+            });
+            if (oldest === null) break;
+            from[oldest]++;
+            drop--;
+        }
+        UNTRACKED.forEach(function (c) { store.det[c] = sliceCols(store.det[c], from[c]); });
+    }
+
+    // One column set per class shown. "all" is three sets, not a concatenation,
+    // so no copy of every point is rebuilt per frame.
+    function layerCols() {
+        if (state.layer === 'off') return [];
+        if (state.layer !== 'all') return [store.det[state.layer] || emptyCols()];
+        return CLASSES.map(function (c) { return store.det[c]; });
+    }
+
+    // Tracks share one trace per hue (a null separates them) and detections
+    // one trace per SNR band: trace count and per-point colour mapping are
+    // what make Plotly slow. See docs/features/tracker.md#drawing-performance
+    var SNR_BANDS = 24;
+
+    var BAND_COLOUR = (function () {
+        function channel(hex, i) { return parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16); }
+        var out = [];
+        for (var b = 0; b < SNR_BANDS; b++) {
+            var t = (b + 0.5) / SNR_BANDS;
+            var lo = SNR_COLORSCALE[0], hi = SNR_COLORSCALE[SNR_COLORSCALE.length - 1];
+            for (var i = 0; i < SNR_COLORSCALE.length - 1; i++) {
+                if (t >= SNR_COLORSCALE[i][0] && t <= SNR_COLORSCALE[i + 1][0]) {
+                    lo = SNR_COLORSCALE[i]; hi = SNR_COLORSCALE[i + 1];
+                    break;
+                }
+            }
+            var f = (t - lo[0]) / ((hi[0] - lo[0]) || 1), rgb = [];
+            for (var c = 0; c < 3; c++) {
+                rgb.push(Math.round(channel(lo[1], c) + (channel(hi[1], c) - channel(lo[1], c)) * f));
+            }
+            out.push('rgb(' + rgb.join(',') + ')');
+        }
+        return out;
+    })();
+
+    // Clamped at both ends, which is what cmin/cmax did before.
+    function bandOf(snr) {
+        var b = Math.floor((snr / 20) * SNR_BANDS);
+        return b < 0 ? 0 : (b >= SNR_BANDS ? SNR_BANDS - 1 : b);
+    }
+
+    function emptyBin() { return { x: [], y: [], cd: [] }; }
+
+    function pushTrack(bin, id, trk) {
+        if (bin.x.length) { bin.x.push(null); bin.y.push(null); bin.cd.push(null); }
+        for (var i = 0; i < trk.delay.length; i++) {
+            bin.x.push(U.distOf(trk.delay[i]));
+            bin.y.push(trk.doppler[i]);
+            bin.cd.push([id, trk.snr[i]]);
+        }
+    }
+
+    function trackTrace(bin, color, opacity) {
+        return {
+            type: 'scattergl', mode: 'lines+markers',
+            x: bin.x, y: bin.y,
+            line: { color: 'rgba(0,0,0,0.25)', width: 1 },
+            marker: { color: color, size: 7, line: { color: '#ffffff', width: 0.5 } },
+            customdata: bin.cd,
+            hovertemplate: '%{customdata[0]}<br>Range: %{x:.2f} ' + U.dist + '<br>Doppler: %{y:.2f} Hz<br>'
+                         + 'SNR: %{customdata[1]:.1f} dB<extra></extra>',
+            opacity: opacity,
+            showlegend: false
+        };
+    }
+
+    // ── Track summaries for the rail ─────────────────────────────────────
+
+    // One row per aircraft. retina-tracker gives every track of a stitched
+    // aircraft the same meta.stitch_id; a tracker older than stitching sends
+    // none, and then every track is its own row.
+    // See docs/features/tracker.md#stitched-tracks
+    function chainOf(id) {
+        var meta = store.tracks[id].meta;
+        return (meta && meta.stitch_id) || id;
+    }
+
+    var chains = {};   // row id -> its row, rebuilt by every summarise()
+
+    function summarise() {
+        var rows = {};
+        Object.keys(store.tracks).forEach(function (id) {
+            var trk = store.tracks[id];
+            var meta = trk.meta || {};
+            var key = chainOf(id);
+            var r = rows[key] || (rows[key] = {
+                id: key, ids: [], n: 0, peak: 0,
+                dmin: Infinity, dmax: -Infinity, kmin: Infinity, kmax: -Infinity,
+                first: Infinity, last: 0, shadowPts: 0,
+                meta: { stitch_id: key, adsb_hex: null, is_anomalous: false, length: 0,
+                        max_velocity_ms: 0, anomaly_types: [] }
+            });
+            r.ids.push(id);
+            for (var i = 0; i < trk.snr.length; i++) {
+                if (trk.snr[i] > r.peak) r.peak = trk.snr[i];
+                if (trk.doppler[i] < r.dmin) r.dmin = trk.doppler[i];
+                if (trk.doppler[i] > r.dmax) r.dmax = trk.doppler[i];
+                if (trk.delay[i] < r.kmin) r.kmin = trk.delay[i];
+                if (trk.delay[i] > r.kmax) r.kmax = trk.delay[i];
+            }
+            if (trk.t.length) {
+                r.first = Math.min(r.first, trk.t[0]);
+                r.last = Math.max(r.last, trk.t[trk.t.length - 1]);
+            }
+            r.n += trk.t.length;
+            r.shadowPts += (meta.shadow_fraction || 0) * trk.t.length;
+            var m = r.meta;
+            if (meta.adsb_hex) m.adsb_hex = meta.adsb_hex;
+            if (meta.is_anomalous) m.is_anomalous = true;
+            (meta.anomaly_types || []).forEach(function (a) {
+                if (m.anomaly_types.indexOf(a) < 0) m.anomaly_types.push(a);
+            });
+            m.length += meta.length != null ? meta.length : trk.t.length;
+            m.max_velocity_ms = Math.max(m.max_velocity_ms, meta.max_velocity_ms || 0);
+        });
+        chains = rows;
+        return Object.keys(rows).map(function (key) {
+            var r = rows[key];
+            r.ids.sort(function (a, b) {
+                return (store.tracks[a].t[0] || 0) - (store.tracks[b].t[0] || 0);
+            });
+            if (r.first === Infinity) r.first = 0;
+            r.dur = (r.last - r.first) / 1000;
+            r.meta.shadow_fraction = r.n ? r.shadowPts / r.n : 0;
+            return r;
+        });
+    }
+
+    // A row's tracks as one record in time order, for the wedge view. `ids`
+    // lets the wedge fetch each track's arcs.
+    function chainTrack(key) {
+        var r = chains[key];
+        if (!r) return store.tracks[key];
+        if (r.ids.length === 1) return store.tracks[r.ids[0]];
+        var out = { t: [], delay: [], doppler: [], snr: [], lat: [], lon: [], meta: r.meta, ids: r.ids };
+        r.ids.forEach(function (id) {
+            var trk = store.tracks[id];
+            appendCols(out, trk);
+            if (!trk.lat) trk.t.forEach(function () { out.lat.push(null); out.lon.push(null); });
+        });
+        return out;
+    }
+
+    function ordered(rows) {
+        var kept = rows.filter(function (r) {
+            if (state.removed[r.id]) return false;
+            if (state.filter === 'adsb') return !!r.meta.adsb_hex;
+            if (state.filter === 'flagged') return !!r.meta.is_anomalous;
+            if (state.filter === 'unmatched') return !r.meta.adsb_hex;
+            return true;
+        });
+        var by = {
+            recent: function (a, b) { return b.last - a.last; },
+            longest: function (a, b) { return b.dur - a.dur; },
+            strongest: function (a, b) { return b.peak - a.peak; },
+            points: function (a, b) { return b.n - a.n; }
+        };
+        return kept.sort(by[state.sort] || by.recent);
+    }
+
+    // ── Formatting ───────────────────────────────────────────────────────
+
+    function fmtDur(s) {
+        var m = Math.floor(s / 60), r = Math.round(s % 60);
+        return m ? m + 'm ' + (r < 10 ? '0' : '') + r + 's' : r + 's';
+    }
+    function fmtAgo(ms) {
+        var s = (lastTs - ms) / 1000;
+        if (s < 15) return 'live';
+        if (s < 60) return Math.round(s) + 's ago';
+        if (s < 5400) return Math.round(s / 60) + 'm ago';
+        return (s / 3600).toFixed(1) + 'h ago';
+    }
+    // REPLAY: minutes into the recording, as the status line counts them, not
+    // a clock time: the clip's timestamps start at a neutral time. Points held
+    // from before the hour read negative. See README.md#anonymity
+    function clockOf(ms) {
+        var r = TrackerReplay.info();
+        if (!r) return '';
+        var s = Math.round((ms - r.startAt) / 1000), sign = s < 0 ? '-' : '';
+        s = Math.abs(s);
+        var m = Math.floor(s / 60);
+        s %= 60;
+        return sign + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    // ── The rail ─────────────────────────────────────────────────────────
+
+    var EYE_ON = '<svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+    var EYE_OFF = '<svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M9.6 6.1A9.7 9.7 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.3 4"/><path d="M6.4 8.3A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 3.6-.66"/></svg>';
+    var BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13"/><path d="M10.5 10v6M13.5 10v6"/></svg>';
+
+    function esc(s) {
+        return String(s).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+
+    function detailHtml(r) {
+        var m = r.meta;
+        var out = '<div class="trk-detail">';
+        out += '<div>first <b>' + clockOf(r.first) + '</b> &middot; last <b>' + clockOf(r.last) + '</b></div>';
+        if (r.ids.length > 1) {
+            out += '<div>joined from <b>' + r.ids.length + ' tracks</b>: ' + r.ids.map(function (id) {
+                return esc(id) + ' (' + clockOf(store.tracks[id].t[0]) + ')';
+            }).join(', ') + '</div>';
+        }
+        out += '<div>length <b>' + (m.length != null ? m.length : r.n) + '</b>'
+             + ' &middot; peak velocity <b>' + U.fmtSpeedMps(m.max_velocity_ms || 0) + '</b></div>';
+        out += '<div>shadow fraction <b>' + (m.shadow_fraction || 0).toFixed(2) + '</b></div>';
+        if (m.anomaly_types && m.anomaly_types.length) {
+            out += '<div>flagged <b>' + esc(m.anomaly_types.join(', ')) + '</b> (provisional)</div>';
+        }
+        out += '</div>';
+        return out;
+    }
+
+    function chipsHtml(r) {
+        var chips = '';
+        if (r.meta.adsb_hex) chips += '<span class="chip ok">ADS-B ' + esc(r.meta.adsb_hex) + '</span>';
+        if (r.ids.length > 1) {
+            chips += '<span class="chip" title="One aircraft that the tracker followed as '
+                   + r.ids.length + ' tracks and joined again by its ADS-B identity.">'
+                   + r.ids.length + ' tracks joined</span>';
+        }
+        if (outside[r.id]) {
+            chips += '<span class="chip oov" title="Has a point outside the narrow Doppler or delay range.">'
+                   + 'Outside view</span>';
+        }
+        return chips ? '<div class="trk-chips">' + chips + '</div>' : '';
+    }
+
+    function rowHtml(r) {
+        var cls = 'trk-row' + (state.hidden[r.id] ? ' hid' : '') + (state.expanded === r.id ? ' sel' : '');
+        var html = '<div class="' + cls + '" data-id="' + esc(r.id) + '">'
+            + '<span class="trk-swatch" style="background:' + colorFor(r.id) + '"></span>'
+            + '<div class="trk-main">'
+            + '<div class="trk-id">' + esc(r.id)
+            + (r.meta.is_anomalous ? '<span class="flagdot" title="Flagged by the tracker. Provisional: open the row for reasons."></span>' : '')
+            + '</div>'
+            + '<div class="trk-meta">' + fmtDur(r.dur) + ' &middot; ' + r.n + ' pts &middot; '
+            + r.peak.toFixed(1) + ' dB &middot; ' + fmtAgo(r.last) + '</div>'
+            + chipsHtml(r)
+            + '</div>'
+            + '<div class="trk-acts">'
+            + '<button type="button" class="ic-btn" data-act="vis" aria-label="'
+            + (state.hidden[r.id] ? 'Show' : 'Hide') + ' track ' + esc(r.id) + '">' + EYE_ON + EYE_OFF + '</button>'
+            + '<button type="button" class="ic-btn dngr" data-act="del" aria-label="Remove track ' + esc(r.id) + '">' + BIN + '</button>'
+            + '</div>';
+        if (state.expanded === r.id) html += detailHtml(r);
+        return html + '</div>';
+    }
+
+    function renderRail(rows) {
+        var scroll = railList.scrollTop;
+        railList.innerHTML = rows.length
+            ? rows.map(rowHtml).join('')
+            : '<div class="rail-empty">No tracks match this filter<br>inside the current view window.</div>';
+        railList.scrollTop = scroll;
+        railCount.textContent = String(rows.length);
+
+        var gone = Object.keys(state.removed).length;
+        if (gone) {
+            railFoot.innerHTML = gone + ' removed on this browser &middot; '
+                + '<button type="button" class="linkbtn" id="restoreBtn">Restore</button>';
+            document.getElementById('restoreBtn').addEventListener('click', function () {
+                state.removed = {};
+                scheduleRender();
+            });
+        } else {
+            railFoot.textContent = state.display === 'wedge'
+                ? 'Click a track to replay it through the wedge.'
+                : 'Hover a row to isolate it.';
+        }
+    }
+
+    // ── The scope ────────────────────────────────────────────────────────
+
+    // At most one draw per frame. Messages land about once a second and a draw
+    // over a wide window can take longer than that, so without this each
+    // message queues a full redraw of its own and the page falls permanently
+    // behind instead of simply drawing less often. Coalescing turns "frozen"
+    // into "a frame or two late", which is the difference between a page that
+    // is slow and a page that is gone.
+    var renderQueued = false;
+    function scheduleRender() {
+        if (renderQueued) return;
+        renderQueued = true;
+        requestAnimationFrame(function () {
+            renderQueued = false;
+            render();
+        });
+    }
+
+    // Track ids with a point beyond the narrow range, set by render(). Removed
+    // tracks never count; hidden and filtered-out ones do, because the alert is
+    // about what the node saw, not what this rail is listing.
+    var outside = {};
+
+    // The ranges a track can escape: the narrow ones that are on, or the Drone
+    // view's. Delay in km, as the stream carries it.
+    function viewLimits() {
+        if (droneOn()) {
+            var m = droneDelayRangeM(), dop = droneDopplerRange();
+            return { dop: dop, del: [m[0] / 1000, m[1] / 1000],
+                     dopText: fmtHzRange(dop) + ' Hz', delText: Math.round(m[1]).toLocaleString() + ' m' };
+        }
+        return {
+            dop: state.dopView === 'narrow' ? narrowRange() : null,
+            del: state.delView === 'narrow' ? narrowDelayRange() : null,
+            dopText: fmtHzRange(narrowRange()) + ' Hz',
+            delText: U.fmtDist(narrowDelayRange()[1])
+        };
+    }
+
+    // Counts per axis too, so the alert names only the ranges a track escapes.
+    function markOutside(all) {
+        outside = {};
+        var limits = viewLimits();
+        var dop = limits.dop, del = limits.del;
+        var out = { n: 0, dop: 0, del: 0, limits: limits };
+        if (!dop && !del) return out;
+        all.forEach(function (row) {
+            if (state.removed[row.id]) return;
+            var d = !!dop && (row.dmin < dop[0] || row.dmax > dop[1]);
+            var k = !!del && (row.kmin < del[0] || row.kmax > del[1]);
+            if (!d && !k) return;
+            outside[row.id] = true;
+            out.n++;
+            if (d) out.dop++;
+            if (k) out.del++;
+        });
+        return out;
+    }
+
+    // See docs/features/tracker.md#out-of-view-alert
+    function renderOutsideAlert(out) {
+        oovAlert.hidden = out.n === 0;
+        if (out.n) {
+            var ranges = [];
+            if (out.dop) ranges.push(out.limits.dopText);
+            if (out.del) ranges.push(out.limits.delText);
+            oovText.textContent = out.n + (out.n === 1 ? ' track' : ' tracks') + ' outside '
+                + ranges.join(' / ');
+        }
+    }
+
+    function render() {
+        var all = summarise();
+        renderOutsideAlert(markOutside(all));
+        var rows = ordered(all);
+        renderRail(rows);
+
+        // The scope is not drawn while hidden: a Plotly redraw costs the same
+        // whether or not anyone can see it.
+        if (state.display === 'stored') {
+            stored.render();
+            return;
+        }
+        if (state.display === 'wedge') {
+            wedge.render(rows, { hidden: state.hidden, hover: state.hover, tracksOn: tracksShown() });
+            return;
+        }
+        if (droneOn()) {
+            renderDrone(rows);
+            return;
+        }
+
+        var traces = [];
+
+        // The bands are pooled across whichever classes are being shown, so the
+        // scope never carries more than SNR_BANDS detection traces however many
+        // classes are on. They share a marker spec and a scale, so pooling them
+        // draws the same picture out of a third of the traces.
+        var shown = 0;
+        var bands = [];
+        layerCols().forEach(function (cols) {
+            shown += cols.t.length;
+            for (var i = 0; i < cols.delay.length; i++) {
+                var b = bandOf(cols.snr[i]);
+                var bin = bands[b] || (bands[b] = { x: [], y: [], snr: [] });
+                bin.x.push(U.distOf(cols.delay[i]));
+                bin.y.push(cols.doppler[i]);
+                bin.snr.push(cols.snr[i]);
+            }
+        });
+        bands.forEach(function (bin, b) {
+            traces.push({
+                type: 'scattergl', mode: 'markers', name: 'Detections',
+                x: bin.x, y: bin.y,
+                marker: { color: BAND_COLOUR[b], size: 4, opacity: 0.4 },
+                customdata: bin.snr,
+                hovertemplate: 'Range: %{x:.2f} ' + U.dist + '<br>Doppler: %{y:.2f} Hz<br>SNR: %{customdata:.1f} dB<extra></extra>',
+                opacity: detectionOpacity(),
+                showlegend: false
+            });
+        });
+
+        // With the overlay off the scope is the detections alone, which is what
+        // the node actually recorded before anything decided what it meant. The
+        // rail still lists the tracks: turning the overlay off is about the
+        // picture, not about forgetting they exist.
+        if (tracksShown()) {
+            var bins = {};
+            var hovered = null;
+            rows.forEach(function (r) {
+                if (state.hidden[r.id]) return;
+                if (r.id === state.hover) { hovered = r; return; }
+                // Each track of a row is its own line (pushTrack breaks
+                // between them), so nothing is drawn across a gap.
+                var hue = hueFor(r.id);
+                var bin = bins[hue] || (bins[hue] = emptyBin());
+                r.ids.forEach(function (id) { pushTrack(bin, r.id, store.tracks[id]); });
+            });
+            Object.keys(bins).forEach(function (hue) {
+                traces.push(trackTrace(bins[hue], 'hsl(' + hue + ',58%,42%)', trackOpacity()));
+            });
+            // Last, so it draws over its neighbours: the hovered track is the
+            // one thing a shared trace cannot single out, so it gets its own.
+            if (hovered) {
+                var solo = emptyBin();
+                hovered.ids.forEach(function (id) { pushTrack(solo, hovered.id, store.tracks[id]); });
+                traces.push(trackTrace(solo, colorFor(hovered.id), 1));
+            }
+        }
+
+        // react (not newPlot) with a uirevision so zoom, pan and the viewer's
+        // axis ranges survive every update. It changes with the Doppler and
+        // delay views, so switching views redraws at the new range rather than
+        // keeping the old zoom. The legend is off: the rail owns identity now,
+        // which is what lets the plot keep its full height and the SNR scale
+        // sit under it instead of fighting for the right-hand strip.
+        drawScope(traces, {
+            uirevision: 'tracker:' + state.dopView + ':' + state.narrowHz
+                      + ':' + state.delView + ':' + state.narrowKm + ':' + U.name,
+            showlegend: false,
+            margin: { t: 12, r: 14, b: 44, l: 58 },
+            xaxis: axis('Bistatic range (' + U.dist + ')', displayDelayRange()),
+            yaxis: axis('Doppler (Hz)', dopplerRange())
+        });
+
+        detCount.textContent = shown.toLocaleString() + ' detections shown'
+            + cappedNote() + heldNote();
+    }
+
+    // The Drone view: the near field in metres, points fading by age, the
+    // detector's untested cells and the hum rows shaded. Same trace pooling as
+    // render(), with per-point opacity for the fade.
+    // See docs/features/tracker.md#drone-view
+    var DRONE_HUM_GREY = '#9ca3af';
+    var UNTESTED_FILL = 'rgba(120,120,120,0.14)';
+
+    function renderDrone(rows) {
+        var now = nowMs(), fadeMs = state.fade * 1000, cell = DRONE.cell_m;
+        // 1 when new, 0.15 at the fade time, 0 (not drawn) after it.
+        function alpha(t) {
+            var age = Math.max(0, now - t);
+            return age > fadeMs ? 0 : 1 - 0.85 * age / fadeMs;
+        }
+        function where(m, snr) { return [snr, m * FT_PER_M, cell ? m / cell : 0]; }
+        // `k` is where where()'s three values start in a point's customdata.
+        function hoverFrom(k) {
+            function cd(n) { return 'customdata[' + (k + n) + ']'; }
+            return 'Range: %{x:.0f} m (%{' + cd(1) + ':.0f} ft'
+                 + (cell ? ', bin %{' + cd(2) + ':.1f}' : '') + ')<br>Doppler: %{y:.1f} Hz<br>'
+                 + 'SNR: %{' + cd(0) + ':.1f} dB<extra></extra>';
+        }
+        function pts() { return { x: [], y: [], op: [], cd: [] }; }
+
+        var dop = droneDopplerRange(), del = droneDelayRangeM();
+        // Points outside the axes are still drawn, so zooming out shows them,
+        // but the footer counts them apart: on a node whose detections are
+        // all far out, a total would describe an empty plot as a busy one.
+        function inView(m, d) { return m >= del[0] && m <= del[1] && d >= dop[0] && d <= dop[1]; }
+        var traces = [], shown = 0, beyond = 0, faint = 0, hummed = 0;
+        var bands = [], hum = pts();
+        layerCols().forEach(function (cols) {
+            for (var i = 0; i < cols.t.length; i++) {
+                var a = alpha(cols.t[i]);
+                if (!a) continue;
+                if (cols.snr[i] < state.floor) { faint++; continue; }
+                var m = cols.delay[i] * 1000, bin;
+                if (state.hum.length && inHumRow(cols.doppler[i])) {
+                    bin = hum;
+                    hummed++;
+                } else {
+                    var b = bandOf(cols.snr[i]);
+                    bin = bands[b] || (bands[b] = pts());
+                }
+                bin.x.push(m);
+                bin.y.push(cols.doppler[i]);
+                bin.op.push(a);
+                bin.cd.push(where(m, cols.snr[i]));
+                if (inView(m, cols.doppler[i])) shown++; else beyond++;
+            }
+        });
+        var detOpacity = isolating() ? 0.15 : 1;
+        function detTrace(bin, color) {
+            return {
+                type: 'scattergl', mode: 'markers', x: bin.x, y: bin.y,
+                marker: { color: color, size: 9, opacity: bin.op },
+                customdata: bin.cd, hovertemplate: hoverFrom(0),
+                opacity: detOpacity, showlegend: false
+            };
+        }
+        bands.forEach(function (bin, b) { traces.push(detTrace(bin, BAND_COLOUR[b])); });
+        if (hum.x.length) traces.push(detTrace(hum, DRONE_HUM_GREY));
+
+        function pushFading(bin, id, trk) {
+            var started = false;
+            for (var i = 0; i < trk.t.length; i++) {
+                var a = alpha(trk.t[i]);
+                if (!a) continue;
+                if (!started && bin.x.length) {
+                    bin.x.push(null); bin.y.push(null); bin.op.push(0); bin.cd.push(null);
+                }
+                started = true;
+                var m = trk.delay[i] * 1000;
+                bin.x.push(m);
+                bin.y.push(trk.doppler[i]);
+                bin.op.push(a);
+                bin.cd.push([id].concat(where(m, trk.snr[i])));
+            }
+        }
+        function fadingTrackTrace(bin, color, opacity) {
+            return {
+                type: 'scattergl', mode: 'lines+markers', x: bin.x, y: bin.y,
+                line: { color: 'rgba(0,0,0,0.25)', width: 1 },
+                marker: { color: color, size: 11, opacity: bin.op, line: { color: '#ffffff', width: 0.5 } },
+                customdata: bin.cd,
+                hovertemplate: '%{customdata[0]}<br>' + hoverFrom(1),
+                opacity: opacity, showlegend: false
+            };
+        }
+        if (state.dtracks !== 'off') {
+            var tbins = {}, hovered = null;
+            rows.forEach(function (r) {
+                if (state.hidden[r.id]) return;
+                if (state.dtracks === 'slow' && (r.meta.max_velocity_ms || 0) >= state.slowMs) return;
+                if (r.id === state.hover) { hovered = r; return; }
+                var hue = hueFor(r.id);
+                var bin = tbins[hue] || (tbins[hue] = pts());
+                r.ids.forEach(function (id) { pushFading(bin, r.id, store.tracks[id]); });
+            });
+            Object.keys(tbins).forEach(function (hue) {
+                traces.push(fadingTrackTrace(tbins[hue], 'hsl(' + hue + ',58%,42%)', isolating() ? 0.09 : 1));
+            });
+            if (hovered) {
+                var solo = pts();
+                hovered.ids.forEach(function (id) { pushFading(solo, hovered.id, store.tracks[id]); });
+                traces.push(fadingTrackTrace(solo, colorFor(hovered.id), 1));
+            }
+        }
+
+        drawScope(traces, {
+            uirevision: 'drone:' + state.droneM + ':' + dop.join(',') + ':' + state.hum.join(','),
+            showlegend: false,
+            margin: { t: 12, r: 14, b: cell ? 64 : 44, l: 58 },
+            shapes: droneShapes(del),
+            xaxis: droneXAxis(del),
+            yaxis: axis('Doppler (Hz)', dop)
+        });
+
+        detCount.textContent = shown.toLocaleString() + ' detections in view in the last ' + state.fade + 's'
+            + ' \u00b7 ' + beyond.toLocaleString() + ' outside it'
+            + (state.floor ? ' · ' + faint.toLocaleString() + ' under ' + state.floor + ' dB not drawn' : '')
+            + (state.hum.length ? ' · ' + hummed.toLocaleString() + ' in hum rows' : '')
+            + cappedNote() + heldNote();
+    }
+
+    // ── Reset View ───────────────────────────────────────────────────────
+    //
+    // The one place the scope is drawn, so the Reset View button always knows
+    // the ranges the current views asked for (its "home"). An axis with no
+    // range autoscales. See docs/features/tracker.md#reset-view
+    var resetViewBtn = document.getElementById('resetViewBtn');
+    var homeRange = { xaxis: null, yaxis: null };
+    // The last range each axis autoscaled to, for an autoscaling axis with
+    // nothing drawn: Plotly's autorange then keeps whatever range it has.
+    var autoRange = { xaxis: null, yaxis: null };
+    var scopeListening = false;
+
+    function drawScope(traces, layout) {
+        // Copies: Plotly keeps the layout it is given and writes a zoom into it.
+        homeRange = {
+            xaxis: layout.xaxis.range ? layout.xaxis.range.slice() : null,
+            yaxis: layout.yaxis.range ? layout.yaxis.range.slice() : null
+        };
+        // Plotly's own double-click is off: it returns to the ranges of the
+        // plot's first draw, not the current views. It still emits the event.
+        var config = { displayModeBar: false, responsive: true, doubleClick: false };
+        Plotly.react(plotDiv, traces, layout, config)
+            .then(function () {
+                // plotDiv.on exists only once Plotly has drawn into the div.
+                if (!scopeListening) {
+                    scopeListening = true;
+                    plotDiv.on('plotly_relayout', function () { syncResetView(false); });
+                    plotDiv.on('plotly_doubleclick', resetView);
+                }
+                syncResetView(true);
+            });
+    }
+
+    // drawn: called after a draw, the only time an autoscaled range is
+    // remembered. Mid-gesture an axis can say autorange with a stale range.
+    function axisZoomed(name, drawn) {
+        var ax = plotDiv._fullLayout && plotDiv._fullLayout[name];
+        if (!ax || !ax.range) return false;
+        var home = homeRange[name];
+        if (!home) {
+            if (drawn && ax.autorange !== false) autoRange[name] = ax.range.slice();
+            return ax.autorange === false;
+        }
+        var tol = Math.abs(home[1] - home[0]) * 1e-6;
+        return Math.abs(ax.range[0] - home[0]) > tol || Math.abs(ax.range[1] - home[1]) > tol;
+    }
+
+    function syncResetView(drawn) {
+        var x = axisZoomed('xaxis', drawn), y = axisZoomed('yaxis', drawn);
+        resetViewBtn.hidden = !(x || y);
+    }
+
+    function resetView() {
+        var ranges = {}, auto = {};
+        ['xaxis', 'yaxis'].forEach(function (name) {
+            if (homeRange[name]) { ranges[name + '.range'] = homeRange[name].slice(); return; }
+            if (autoRange[name]) ranges[name + '.range'] = autoRange[name].slice();
+            auto[name + '.autorange'] = true;
+        });
+        // Ranges first, then autorange: with points drawn the second step
+        // refits to them, with none it keeps the range the first step set.
+        Plotly.relayout(plotDiv, ranges).then(function () {
+            if (Object.keys(auto).length) Plotly.relayout(plotDiv, auto);
+        });
+    }
+    resetViewBtn.addEventListener('click', resetView);
+
+    // Grey where the detector's settings let nothing be reported (half a cell
+    // inside minDelay and minDoppler, as blah2 interpolates), amber dotted over
+    // each hum row.
+    function droneShapes(del) {
+        var shapes = [];
+        function band(x, y, fill, line) {
+            shapes.push({
+                type: 'rect', layer: 'below', fillcolor: fill, line: line || { width: 0 },
+                xref: x ? 'x' : 'paper', x0: x ? x[0] : 0, x1: x ? x[1] : 1,
+                yref: y ? 'y' : 'paper', y0: y ? y[0] : 0, y1: y ? y[1] : 1
+            });
+        }
+        if (DRONE.slow_limit_hz) band(null, [-DRONE.slow_limit_hz, DRONE.slow_limit_hz], UNTESTED_FILL);
+        if (DRONE.near_limit_m !== null && DRONE.near_limit_m > del[0]) {
+            band([del[0], Math.min(DRONE.near_limit_m, del[1])], null, UNTESTED_FILL);
+        }
+        var w = humHalfWidth();
+        state.hum.forEach(function (f) {
+            [-f, f].forEach(function (c) {
+                band(null, [c - w, c + w], 'rgba(217,119,6,0.12)',
+                     { color: 'rgba(180,83,9,0.55)', width: 1, dash: 'dot' });
+            });
+        });
+        return shapes;
+    }
+
+    // Metres, with a tick on each range bin labelled with its number, since
+    // minDelay and the detector's cells are counted in bins.
+    function droneXAxis(range) {
+        var spec = axis(DRONE.cell_m ? 'Bistatic range (m) and range bin' : 'Bistatic range (m)', range);
+        var cell = DRONE.cell_m;
+        if (!cell) return spec;
+        var first = Math.ceil(range[0] / cell), last = Math.floor(range[1] / cell);
+        var step = Math.max(1, Math.ceil((last - first + 1) / 14));
+        spec.tickvals = [];
+        spec.ticktext = [];
+        for (var n = first; n <= last; n++) {
+            if (n % step) continue;
+            spec.tickvals.push(n * cell);
+            spec.ticktext.push(Math.round(n * cell) + ' m<br>bin ' + n);
+        }
+        return spec;
+    }
+
+    // Shown so a capped backdrop is not mistaken for a quiet sky.
+    function cappedNote() {
+        if (!untrackedCapped) return '';
+        return ' \u00b7 untracked capped at ' + MAX_UNTRACKED.toLocaleString();
+    }
+
+    // uirevision keeps a viewer's own zoom across updates, so the node's range
+    // is where the axis starts rather than somewhere it is dragged back to.
+    function axis(title, range) {
+        var spec = { title: { text: title } };
+        if (range) spec.range = range.slice();
+        return spec;
+    }
+
+    // Says when the node holds less history than the window asks for (after a
+    // restart, or once the sidecar's point ceiling ages points out).
+    function heldNote() {
+        var oldest = null;
+        CLASSES.forEach(function (c) {
+            var t = store.det[c].t;
+            if (t.length && (oldest === null || t[0] < oldest)) oldest = t[0];
+        });
+        if (oldest === null || !lastTs) return '';
+        var held = (lastTs - oldest) / 1000;
+        if (held >= viewWindow() * 0.9) return '';
+        return ' \u00b7 ' + fmtSpan(held) + ' of ' + fmtSpan(viewWindow()) + ' held';
+    }
+
+    function fmtSpan(s) {
+        if (s < 90) return Math.round(s) + 's';
+        if (s < 5400) return Math.round(s / 60) + 'm';
+        return (s / 3600).toFixed(1) + 'h';
+    }
+
+    // Hover fades are built into render()'s trace specs, never restyled on
+    // afterwards: a restyle is a second full redraw.
+    function tracksShown() { return state.tracks !== 'off'; }
+    function isolating() { return tracksShown() && state.hover !== null; }
+    function detectionOpacity() { return isolating() ? 0.12 : 0.4; }
+    function trackOpacity() { return isolating() ? 0.09 : 1; }
+
+    function setHover(id) {
+        if (id === state.hover) return;
+        state.hover = id;
+        scheduleRender();
+    }
+
+    // ── Interaction ──────────────────────────────────────────────────────
+
+    // In the wedge view a click also replays the track; clicking it again
+    // stops a running replay, or replays a finished one.
+    // See docs/features/tracker.md#replaying-a-track
+    railList.addEventListener('click', function (e) {
+        var row = e.target.closest('.trk-row');
+        if (!row) return;
+        var id = row.getAttribute('data-id');
+        var btn = e.target.closest('[data-act]');
+        if (!btn) {
+            if (state.display === 'wedge' && state.expanded === id && !wedge.isPlaying(id)) {
+                wedge.replay(id);
+                return;
+            }
+            state.expanded = state.expanded === id ? null : id;
+            if (state.display === 'wedge') {
+                if (state.expanded) wedge.replay(id); else wedge.stopReplay();
+            }
+            scheduleRender();
+            return;
+        }
+        if (btn.getAttribute('data-act') === 'vis') {
+            state.hidden[id] = !state.hidden[id];
+        } else {
+            state.removed[id] = true;
+            if (state.expanded === id) {
+                state.expanded = null;
+                wedge.stopReplay();
+            }
+            if (state.hover === id) state.hover = null;
+        }
+        scheduleRender();
+    });
+
+    railList.addEventListener('pointerover', function (e) {
+        var row = e.target.closest('.trk-row');
+        setHover(row ? row.getAttribute('data-id') : null);
+    });
+    railList.addEventListener('pointerleave', function () { setHover(null); });
+
+    wireSeg('win', function (v) {
+        state.window = parseInt(v, 10);
+        remember('window', state.window);
+        // Reconnect rather than filter locally: widening needs history this
+        // browser never received. See docs/features/tracker.md#view-window
+        connect();
+        wedge.refresh();
+    });
+
+    wireSeg('layer', function (v) {
+        state.layer = v;
+        remember('layer', v);
+        scheduleRender();
+    });
+
+    wireSeg('tracks', function (v) {
+        state.tracks = v;
+        remember('tracks', v);
+        scheduleRender();
+    });
+
+    // The Drone view's controls exist only in developer mode; wiring absent
+    // buttons is a no-op.
+    wireSeg('fade', function (v) {
+        state.fade = Number(v);
+        remember('fade', v);
+        // Older points were pruned at the shorter fade, so lengthening it
+        // needs them back from the node.
+        connect();
+    });
+    wireSeg('floor', function (v) {
+        state.floor = Number(v);
+        remember('floor', v);
+        scheduleRender();
+    });
+    wireSeg('dtracks', function (v) {
+        state.dtracks = v;
+        remember('dtracks', v);
+        scheduleRender();
+    });
+    // Widens both axes: the alert counts escapes from either narrow range. In
+    // the Drone view that means leaving it for the full scope.
+    document.getElementById('oovShowBtn').addEventListener('click', function () {
+        if (droneOn()) setDisplay('scope');
+        setDopView('full');
+        setDelView('full');
+    });
+
+    // The Drone view's slow-track button names its limit; refreshed with the
+    // range buttons in static/scope-controls.js.
+    function labelSlowTracks() {
+        var slowBtn = document.getElementById('slowTracksBtn');
+        if (slowBtn) slowBtn.textContent = '<' + state.slowMs + ' m/s';
+    }
+
+    // ── Settings ─────────────────────────────────────────────────────────
+
+    // The Drone view's fields, present only in developer mode.
+    var droneFields = DRONE ? [
+        { input: document.getElementById('droneMInput'), err: document.getElementById('droneMErr') },
+        { input: document.getElementById('humInput'), err: document.getElementById('humErr') },
+        { input: document.getElementById('slowInput'), err: document.getElementById('slowErr') }
+    ] : [];
+    var droneMReadout = document.getElementById('droneMReadout');
+
+    function fillDroneFields(m, hum, slow) {
+        if (!DRONE) return;
+        droneFields[0].input.value = m;
+        droneFields[1].input.value = hum.join(', ');
+        droneFields[2].input.value = slow;
+        droneFields.forEach(function (f) { showFieldError(f.input, f.err, ''); });
+        showDroneReadout();
+    }
+
+    function showDroneReadout() {
+        var m = validDroneM(Number(droneFields[0].input.value));
+        droneMReadout.textContent = m ? droneRangeText(m) : '';
+    }
+    if (DRONE) droneFields[0].input.addEventListener('input', showDroneReadout);
+
+    // The parsed values, or null after showing an error on each bad field.
+    function readDroneFields() {
+        if (!DRONE) return {};
+        var m = validDroneM(Number(droneFields[0].input.value));
+        var hum = parseHum(droneFields[1].input.value);
+        var slow = validSlow(Number(droneFields[2].input.value));
+        var reach = droneReachM();
+        showFieldError(droneFields[0].input, droneFields[0].err, m ? '' : reach
+            ? 'Enter a whole number from ' + MIN_DRONE_M + ' to ' + reach + ', the most the node processes.'
+            : 'Enter a whole number of metres, ' + MIN_DRONE_M + ' or more.');
+        showFieldError(droneFields[1].input, droneFields[1].err, hum ? '' :
+            'Enter up to ' + MAX_HUM_ROWS + ' frequencies in Hz, each above 0 and at most '
+            + (spanHalfWidth() || MAX_NARROW_HZ) + '.');
+        showFieldError(droneFields[2].input, droneFields[2].err, slow ? '' :
+            'Enter a whole number from 1 to ' + MAX_SLOW_MS + '.');
+        return m && hum && slow ? { m: m, hum: hum, slow: slow } : null;
+    }
+
+    // The gear's Drone view fields, opened, reset, checked and saved with the
+    // narrow ranges by static/scope-controls.js, which takes these as hooks.
+    function openDroneFields() {
+        if (DRONE && droneReachM()) droneFields[0].input.max = droneReachM();
+        fillDroneFields(state.droneM, state.hum, state.slowMs);
+    }
+
+    function resetDroneFields() {
+        fillDroneFields(defaultDroneM(), [], DEFAULT_SLOW_MS);
+    }
+
+    function saveDroneFields(drone) {
+        if (!DRONE) return;
+        state.droneM = drone.m;
+        state.hum = drone.hum;
+        state.slowMs = drone.slow;
+        remember('droneM', drone.m);
+        remember('hum', drone.hum.join(','));
+        remember('slowMs', drone.slow);
+    }
+
+    document.querySelectorAll('.fchip').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('.fchip').forEach(function (o) {
+                o.setAttribute('aria-pressed', String(o === b));
+            });
+            state.filter = b.getAttribute('data-filter');
+            remember('filter', state.filter);
+            scheduleRender();
+        });
+    });
+
+    document.getElementById('sortSel').addEventListener('change', function (e) {
+        state.sort = e.target.value;
+        remember('sort', state.sort);
+        scheduleRender();
+    });
+
+    // ── The wedge view ───────────────────────────────────────────────────
+
+    // REPLAY: the wedge view and Stored Detections are not copied. These
+    // stand-ins take the calls the rail and setDisplay() make, and do nothing.
+    var wedge = {
+        render: function () {}, show: function () {}, hide: function () {},
+        replay: function () {}, stopReplay: function () {}, refresh: function () {},
+        isPlaying: function () { return false; }
+    };
+    var stored = {
+        render: function () {}, show: function () {}, hide: function () {},
+        selected: function () { return null; }
+    };
+
+    // The open record rides in the URL while Stored Detections is shown, and
+    // leaves it with the display.
+    function setRecordParam(id) {
+        var url = new URL(location.href);
+        if (id === null) url.searchParams.delete('record');
+        else url.searchParams.set('record', String(id));
+        if (url.href !== location.href) history.replaceState(null, '', url.href);
+    }
+
+    function setDisplay(v) {
+        if (v === 'drone' && !DRONE) v = 'scope';
+        var before = requestWindow() + ':' + viewWindow();
+        state.display = v;
+        remember('display', v);
+        panel.setAttribute('data-display', v);
+        document.querySelectorAll('.seg [data-display]').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-display') === v));
+        });
+        if (v === 'wedge') {
+            wedge.show();
+            if (state.expanded) wedge.replay(state.expanded);
+        } else {
+            wedge.hide();
+        }
+        if (v === 'stored') {
+            stored.show();
+            setRecordParam(stored.selected());
+        } else {
+            stored.hide();
+            setRecordParam(null);
+        }
+        // Into or out of the Drone view changes the window held, so the
+        // stream re-seeds. Not before the first connect.
+        if (source && requestWindow() + ':' + viewWindow() !== before) connect();
+        scheduleRender();
+    }
+
+    wireSeg('display', setDisplay);
+
+    // REPLAY: no Reset wedge or Clear buffer: nothing here to reset or clear.
+
+    // ── The stream ───────────────────────────────────────────────────────
+
+    var source = null;
+
+    function setStatus(text, cls) {
+        statusEl.className = 'scope-status no-stored' + (cls ? ' ' + cls : '');
+        statusEl.innerHTML = '<span class="dot"></span>' + text;
+    }
+
+    function applyMessage(msg, replace) {
+        if (replace) {
+            store = emptyStore();
+        }
+        CLASSES.forEach(function (c) {
+            var incoming = msg.detections && msg.detections[c];
+            if (incoming) appendCols(store.det[c], incoming);
+        });
+        Object.keys(msg.tracks || {}).forEach(function (id) {
+            var incoming = msg.tracks[id];
+            var held = store.tracks[id];
+            if (!held) {
+                store.tracks[id] = incoming;
+            } else {
+                appendCols(held, incoming);
+                held.meta = incoming.meta;
+            }
+        });
+
+        pruneToWindow();
+
+        // Status before the draw, so a page struggling to draw still reports
+        // what has arrived.
+        var n = Object.keys(store.tracks).length;
+        var shown = CLASSES.reduce(function (a, c) { return a + store.det[c].t.length; }, 0);
+        // REPLAY: says it is a recording, and where in it, not "capturing".
+        setStatus(replayStatus() + ' &middot; ' + n + (n === 1 ? ' track' : ' tracks')
+                  + ' &middot; ' + shown.toLocaleString() + ' detections');
+
+        scheduleRender();
+    }
+
+    // REPLAY: "replaying 2× · 12:30 of 60:00". No clock time or date: the
+    // clip's timestamps are moved to a neutral start. See README.md#anonymity
+    function mmss(ms) {
+        var s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+        s %= 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function replayStatus() {
+        var r = TrackerReplay.info();
+        if (!r) return 'replaying';
+        return 'replaying ' + r.speed + '&times; &middot; ' + mmss(r.elapsed) + ' of ' + mmss(r.length);
+    }
+
+    function onEvent(replace) {
+        return function (ev) {
+            var msg;
+            try { msg = JSON.parse(ev.data); } catch (e) { return; }
+            applyMessage(msg, replace);
+        };
+    }
+
+    function connect() {
+        if (source) source.close();
+        store = emptyStore();
+        setStatus('connecting&hellip;', 'stale');
+        // REPLAY: the recording, played as the sidecar's stream would send it.
+        source = new TrackerReplay.Source(requestWindow());
+        // Named events: a snapshot replaces what is held (and can arrive
+        // mid-stream after a clear), a delta appends.
+        source.addEventListener('snapshot', onEvent(true));
+        source.addEventListener('delta', onEvent(false));
+        source.addEventListener('error', function (ev) {
+            // The proxy emits this when the sidecar is unreachable, which is
+            // a different thing from the browser losing the proxy.
+            var detail = '';
+            try { detail = JSON.parse(ev.data).error; } catch (e) { /* not ours */ }
+            if (detail) setStatus(esc(detail), 'lost');
+        });
+        source.onerror = function () {
+            setStatus('connection lost, retrying&hellip;', 'lost');
+        };
+    }
+
+    window.addEventListener('beforeunload', function () { if (source) source.close(); });
+
+    // Reflect restored preferences in the controls before connecting.
+    document.querySelectorAll('.seg [data-win]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-win'), 10) === state.window));
+    });
+    document.querySelectorAll('.seg [data-layer]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-layer') === state.layer));
+    });
+    document.querySelectorAll('.seg [data-tracks]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-tracks') === state.tracks));
+    });
+    document.querySelectorAll('.fchip').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === state.filter));
+    });
+    document.getElementById('sortSel').value = state.sort;
+    [['fade', state.fade], ['floor', state.floor], ['dtracks', state.dtracks]].forEach(function (p) {
+        document.querySelectorAll('.seg [data-' + p[0] + ']').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-' + p[0]) === String(p[1])));
+        });
+    });
+    labelRangeButtons();
+    setDisplay(state.display);
+
+    // The Drone view fades by age, so it redraws through a quiet spell too.
+    setInterval(function () { if (droneOn() && lastTs) scheduleRender(); }, 1000);
+
+    render();
+    // REPLAY: the clip loads before the first connect. The landing page's
+    // iframe passes ?speed=; 2x by default.
+    var SPEED = Number(new URLSearchParams(location.search).get('speed')) || 2;
+    setStatus('loading the recording&hellip;', 'stale');
+    TrackerReplay.load('clip.json', { speed: SPEED }, function (err) {
+        if (err) {
+            setStatus('the recording did not load', 'lost');
+            return;
+        }
+        var r = TrackerReplay.info();
+        document.getElementById('replayChip').textContent = 'Recorded replay \u00b7 ' + r.speed + '\u00d7';
+        connect();
+    });
+})();
+</script>
+</body>
+</html>
