@@ -75,10 +75,10 @@ as GitHub Pages serves it). At 2x the loop takes seven and a half minutes.
 
 The fifteen minutes are 41:00 to 56:00 of the busiest hour in the node's 4 h record (by tracks of
 60+ points, then ADS-B matches). The clip used to be that whole hour. For about half of it the
-node built no tracks, in spells of a minute or more and some over five, and the plot then looks
+node built no tracks, in spells of a minute or more and one over five, and the plot then looks
 frozen: raw detections keep arriving, but they are pale and few against the thousands already
-drawn. In this stretch the longest spell without a new track point is 70 s of recording, 35 s on
-screen.
+drawn. In this stretch the longest spell without a new track point is 71 s of recording, about
+35 s on screen.
 
 Track `meta` (ADS-B match, length, flags) is the tracker's final word at the end of the 4 h record,
 so a track's ADS-B chip shows from its first point rather than from when the match was made.
