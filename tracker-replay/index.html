@@ -307,7 +307,7 @@
           <button type="button" data-win="300" aria-pressed="false">5m</button>
           <button type="button" data-win="900" aria-pressed="true">15m</button>
           <button type="button" data-win="3600" aria-pressed="false">1h</button>
-          <!-- REPLAY: no 4h; the clip is 75 minutes. -->
+          <!-- REPLAY: no 4h; the clip is 30 minutes. -->
         </div>
       </div>
 
@@ -523,7 +523,7 @@
     var remember = saved.remember, recall = saved.recall;
 
     state.window = parseInt(recall('window', DEFAULT_WINDOW), 10) || DEFAULT_WINDOW;
-    // REPLAY: the clip is 75 minutes, so there is no 4h button to fall back from.
+    // REPLAY: the clip is 30 minutes, so there is no 4h button to fall back from.
     if ([300, 900, 3600].indexOf(state.window) === -1) state.window = DEFAULT_WINDOW;
     // Only the layers that still have a button. A remembered 'below_snr' from
     // before that button went, or anything a hand-edited localStorage carries,
@@ -961,7 +961,7 @@
     }
     // REPLAY: minutes into the recording, as the status line counts them, not
     // a clock time: the clip's timestamps start at a neutral time. Points held
-    // from before the hour read negative. See README.md#anonymity
+    // from before the played part read negative. See README.md#anonymity
     function clockOf(ms) {
         var r = TrackerReplay.info();
         if (!r) return '';
@@ -1787,7 +1787,7 @@
         scheduleRender();
     }
 
-    // REPLAY: "replaying 2× · 12:30 of 60:00". No clock time or date: the
+    // REPLAY: "replaying 2× · 12:30 of 15:00". No clock time or date: the
     // clip's timestamps are moved to a neutral start. See README.md#anonymity
     function mmss(ms) {
         var s = Math.floor(ms / 1000), m = Math.floor(s / 60);
