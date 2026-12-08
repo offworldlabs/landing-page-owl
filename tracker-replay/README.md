@@ -1,8 +1,9 @@
 # Tracker replay
 
-The RETINA section of the landing page shows a recorded hour from a real node, played in a copy of
-retina-gui's Tracker page. It replaced an iframe of radar3's live delay-Doppler display, which was
-empty whenever that node was down or the sky was quiet, and only showed raw detections, not tracks.
+The RETINA section of the landing page shows fifteen recorded minutes from a real node, played in a
+copy of retina-gui's Tracker page. It replaced an iframe of radar3's live delay-Doppler display,
+which was empty whenever that node was down or the sky was quiet, and only showed raw detections,
+not tracks.
 
 ## Files
 
@@ -42,8 +43,9 @@ scrolled out of view, so the replay picks up where the reader left it.
 - **Wedge view.** It draws the receiver's coverage on a map, which places the node, and it reads the
   node's coverage endpoints. The clip drops track `lat`/`lon` for the same reason.
 - **Stored Detections, Drone view, Clear buffer, Reset wedge.** They read or change a node.
-- **The 4h View button.** The clip is 75 minutes. The 1h button stays; its footer says
-  "41m of 60m held" near the start of the loop, which is the page's own note for short history.
+- **The 4h View button.** The clip is 30 minutes. The 1h button stays and never fills; its footer
+  says so, from "15m of 60m held" at the start of the loop to "30m of 60m held" at the end, which
+  is the page's own note for short history.
 
 The wedge and Stored Detections modules are replaced by stand-ins that do nothing, so the
 rail and `setDisplay()` code that calls them is kept as it is in retina-gui.
@@ -67,10 +69,16 @@ pull's own folder in retina-tracker's local data, not here.
 
 ## The current clip
 
-One hour from one VHF node, with 15 minutes before it held on open so the 15 min window starts
-full. 97 tracks (24 ADS-B matched) and 54k detections, 1.4 MB (about 400 KB gzipped, as GitHub
-Pages serves it). The hour is the busiest in its 4 h record by tracks of 60+ points, then ADS-B
-matches.
+Fifteen minutes from one VHF node, with the 15 minutes before them held on open so the 15 min
+window starts full. 49 tracks (9 ADS-B matched) and 22k detections, 0.6 MB (about 170 KB gzipped,
+as GitHub Pages serves it). At 2x the loop takes seven and a half minutes.
+
+The fifteen minutes are 41:00 to 56:00 of the busiest hour in the node's 4 h record (by tracks of
+60+ points, then ADS-B matches). The clip used to be that whole hour. For about half of it the
+node built no tracks, in spells of a minute or more and one over five, and the plot then looks
+frozen: raw detections keep arriving, but they are pale and few against the thousands already
+drawn. In this stretch the longest spell without a new track point is 71 s of recording, about
+35 s on screen.
 
 Track `meta` (ADS-B match, length, flags) is the tracker's final word at the end of the 4 h record,
 so a track's ADS-B chip shows from its first point rather than from when the match was made.
@@ -79,14 +87,16 @@ To cut a new clip:
 
 ```
 python3 tools/make_clip.py PATH/TO/history-snapshot.json.gz tracker-replay/clip.json \
-    --minutes 60 --preroll 15
+    --minutes 15 --preroll 15
 ```
 
-`--start YYYY-MM-DDTHH:MM` (UTC) picks the hour instead of the busiest one. The real start is
-printed to the terminal and never written to the clip. If the node's `process.ambiguity` or
-`capture.fs` differ from the current clip's node (delay -10 to 400 bins, fs 2 MHz, Doppler ±1000
-Hz), update `AXES` in `index.html`, which is what retina-gui's `axis_bounds()` would compute from
-them.
+Without `--start` that plays the busiest 15 minutes by the same measure, which need not be the
+stretch above. `--start YYYY-MM-DDTHH:MM` (UTC) says where the played part begins. For the current
+clip that is the busiest hour's start plus 41 minutes; `--minutes 60` without `--start` prints
+that hour's start. The real start is printed to the terminal and never written to the clip. If
+the node's `process.ambiguity` or `capture.fs` differ from the current clip's node (delay -10 to
+400 bins, fs 2 MHz, Doppler ±1000 Hz), update `AXES` in `index.html`, which is what retina-gui's
+`axis_bounds()` would compute from them.
 
 ## Keeping it in step with retina-gui
 
